@@ -1,4 +1,9 @@
+import '@material/web/tabs/tabs.js';
+import '@material/web/tabs/primary-tab.js';
 import '@material/web/button/filled-button.js';
+import '@material/web/button/outlined-button.js';
+import '@material/web/button/text-button.js';
+import '@material/web/divider/divider.js';
 import '@material/web/progress/linear-progress.js';
 import './styles.css';
 import DiffClient from './diff-client.js';
@@ -7,9 +12,10 @@ import { initLoadTab, renderLoadTab } from './tabs/load.js';
 import { initDiffTab, renderDiffTab } from './tabs/diff.js';
 
 const client = new DiffClient();
-const tabButtons = [...document.querySelectorAll('.tab-button')];
-const tabPanels = [...document.querySelectorAll('.tab-content')];
-const statusLabel = document.querySelector('#app-status span:last-child');
+const tabs = document.getElementById('tab-bar');
+const tabButtons = [...tabs.querySelectorAll('[data-tab]')];
+const tabPanels = [...document.querySelectorAll('[role="tabpanel"]')];
+const statusLabel = document.getElementById('app-status');
 const globalError = document.getElementById('global-error');
 const fileReadIds = { old: 0, new: 0 };
 let comparisonRevision = 0;
@@ -21,28 +27,26 @@ initDiffTab({
     onOpen: openReport,
 });
 
-for (const button of tabButtons) {
-    button.addEventListener('click', () => switchTab(button.dataset.tab));
-}
-
-document.querySelector('[data-home]').addEventListener('click', event => {
-    event.preventDefault();
-    switchTab('load');
+tabs.addEventListener('change', () => {
+    const tab = tabs.activeTab;
+    if (tab && tab.dataset.tab !== getState().activeTab) {
+        updateState({ activeTab: tab.dataset.tab });
+    }
 });
 
 subscribe(render);
 render();
 
 client.ready.then(() => {
-    updateState({ workerReady: true, error: null });
+    updateState({ workerReady: true });
 }).catch(error => {
     console.error(error);
-    updateState({ workerReady: false, error: 'Initialization failed.' });
+    updateState({ workerReady: false, workerFailed: true, error: 'Initialization failed.' });
 });
 
 client.onFatal = error => {
     console.error(error);
-    updateState({ workerReady: false, isRunning: false, error: 'Background processing is unavailable.' });
+    updateState({ workerReady: false, workerFailed: true, isRunning: false, error: 'Background processing is unavailable.' });
 };
 
 async function selectFont(slot, file) {
@@ -78,7 +82,7 @@ async function selectFont(slot, file) {
 
 function invalidateComparison() {
     comparisonRevision++;
-    updateState({ isRunning: false, report: null, progress: [], error: null });
+    updateState({ report: null, progress: [], error: null });
 }
 
 async function generateDiff() {
@@ -107,7 +111,7 @@ async function generateDiff() {
             updateState({ error: 'Font comparison failed.' });
         }
     } finally {
-        if (taskRevision === comparisonRevision) updateState({ isRunning: false });
+        updateState({ isRunning: false });
     }
 }
 
@@ -134,48 +138,27 @@ function openReport() {
     window.setTimeout(() => URL.revokeObjectURL(url), tab ? 60_000 : 0);
 }
 
-function switchTab(tabName) {
-    const button = tabButtons.find(item => item.dataset.tab === tabName);
-    if (!button || button.disabled) return;
-    updateState({ activeTab: tabName });
-}
-
 function render() {
     const state = getState();
     const fontsReady = state.fonts.old?.status === 'ready' && state.fonts.new?.status === 'ready';
 
-    for (const button of tabButtons) {
-        const tabName = button.dataset.tab;
-        const active = state.activeTab === tabName;
-        button.disabled = !['load', 'info'].includes(tabName) && !fontsReady;
-        button.classList.toggle('is-active', active);
-        button.setAttribute('aria-selected', String(active));
-    }
+    const activeIndex = tabButtons.findIndex(tab => tab.dataset.tab === state.activeTab);
+    if (tabs.activeTabIndex !== activeIndex) tabs.activeTabIndex = activeIndex;
 
     for (const panel of tabPanels) {
-        const active = panel.id === `tab-${state.activeTab}`;
-        panel.classList.toggle('is-active', active);
-        panel.hidden = !active;
-    }
-
-    if (!fontsReady && !['load', 'info'].includes(state.activeTab)) {
-        updateState({ activeTab: 'load' });
-        return;
+        panel.hidden = panel.id !== `tab-${state.activeTab}`;
     }
 
     renderLoadTab(state.fonts);
     renderDiffTab({
         canCompare: state.workerReady && fontsReady,
+        fontsReady,
         isRunning: state.isRunning,
         hasReport: Boolean(state.report),
         progress: state.progress,
     });
 
-    statusLabel.textContent = !state.workerReady
-        ? 'Initializing'
-        : fontsReady
-            ? 'Two fonts loaded'
-            : 'Ready';
+    statusLabel.textContent = state.workerFailed ? 'Unavailable' : state.workerReady ? '' : 'Initializing';
     globalError.textContent = state.error || '';
     globalError.hidden = !state.error;
 }

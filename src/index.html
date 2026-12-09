@@ -3,153 +3,74 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f5f7fb">
     <title>FontDiff</title>
 </head>
 <body>
-    <div class="app-shell">
-        <header class="app-header">
-            <a class="brand" href="#load" aria-label="FontDiff home" data-home>
-                <span class="brand-mark" aria-hidden="true">F</span>
-                <span class="brand-name">FontDiff</span>
-            </a>
-            <nav class="tab-bar" id="tab-bar" aria-label="Main navigation" role="tablist">
-                <button class="tab-button is-active" type="button" role="tab" aria-selected="true" aria-controls="tab-load" id="tab-load-button" data-tab="load">Load</button>
-                <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-diff" id="tab-diff-button" data-tab="diff" disabled>Diff</button>
-                <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-visual" id="tab-visual-button" data-tab="visual" disabled>Visual</button>
-                <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-map" id="tab-map-button" data-tab="map" disabled>Map</button>
-                <button class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="tab-info" id="tab-info-button" data-tab="info">Info</button>
-            </nav>
-            <div class="header-status" id="app-status" aria-live="polite">
-                <span class="status-dot" aria-hidden="true"></span>
-                <span>Initializing</span>
+    <header class="app-header">
+        <div class="app-title">
+            <h1>FontDiff</h1>
+            <span id="app-status" role="status">Initializing</span>
+        </div>
+        <md-tabs id="tab-bar" aria-label="Main navigation">
+            <md-primary-tab id="tab-load-button" data-tab="load" aria-controls="tab-load" active>Load</md-primary-tab>
+            <md-primary-tab id="tab-diff-button" data-tab="diff" aria-controls="tab-diff">Diff</md-primary-tab>
+            <md-primary-tab id="tab-visual-button" data-tab="visual" aria-controls="tab-visual">Visual</md-primary-tab>
+            <md-primary-tab id="tab-map-button" data-tab="map" aria-controls="tab-map">Map</md-primary-tab>
+            <md-primary-tab id="tab-info-button" data-tab="info" aria-controls="tab-info">Info</md-primary-tab>
+        </md-tabs>
+        <md-divider></md-divider>
+    </header>
+
+    <main class="app-main" id="app">
+        <p id="global-error" class="global-error" role="alert" hidden></p>
+
+        <section id="tab-load" role="tabpanel" aria-labelledby="tab-load-button">
+            <div class="font-slot" data-drop-zone="old">
+                <div class="font-details">
+                    <h2>Font A (baseline)</h2>
+                    <p data-role="file-name">No file selected</p>
+                    <p class="supporting-text" data-role="file-details"></p>
+                </div>
+                <input type="file" accept=".ttf,.otf" aria-label="Choose Font A" hidden>
+                <md-outlined-button data-action="browse" aria-label="Choose Font A">Choose font</md-outlined-button>
             </div>
-        </header>
-
-        <main class="app-main" id="app">
-            <div class="global-error" id="global-error" role="alert" hidden></div>
-
-            <section class="tab-content is-active" id="tab-load" role="tabpanel" aria-labelledby="tab-load-button">
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">FONT WORKSPACE</p>
-                        <h1>Load fonts</h1>
-                        <p class="page-description">Choose two font files to begin a comparison.</p>
-                    </div>
-                    <span class="step-indicator">01 <span>/ 02</span></span>
+            <div class="font-slot" data-drop-zone="new">
+                <div class="font-details">
+                    <h2>Font B (target)</h2>
+                    <p data-role="file-name">No file selected</p>
+                    <p class="supporting-text" data-role="file-details"></p>
                 </div>
+                <input type="file" accept=".ttf,.otf" aria-label="Choose Font B" hidden>
+                <md-outlined-button data-action="browse" aria-label="Choose Font B">Choose font</md-outlined-button>
+            </div>
+            <p class="supporting-text">Choose or drop TTF or OTF files.</p>
+        </section>
 
-                <div class="load-grid">
-                    <article class="font-card" data-drop-zone="old">
-                        <div class="font-card-topline">
-                            <span class="font-slot">FONT A</span>
-                            <span class="font-card-index">01</span>
-                        </div>
-                        <div class="drop-zone-content">
-                            <span class="upload-icon" aria-hidden="true"><span></span></span>
-                            <h2 data-role="file-name">No file selected</h2>
-                            <p data-role="file-details">Drop a font file here or choose a file</p>
-                            <input type="file" accept=".ttf,.otf" aria-label="Choose Font A">
-                            <md-filled-button data-action="browse">Choose font</md-filled-button>
-                        </div>
-                    </article>
+        <section id="tab-diff" role="tabpanel" aria-labelledby="tab-diff-button" hidden>
+            <div class="toolbar">
+                <p id="diff-hint" class="supporting-text">Load two fonts to compare them.</p>
+                <md-filled-button id="generate-diff-btn" disabled>Generate Diff</md-filled-button>
+            </div>
+            <md-linear-progress id="loading" aria-label="Comparing fonts" indeterminate hidden></md-linear-progress>
+            <pre id="progress" class="progress-log" aria-live="polite" hidden></pre>
+            <div id="result-actions" class="actions" hidden>
+                <md-outlined-button id="download-btn">Download HTML</md-outlined-button>
+                <md-text-button id="new-tab-btn">Open report</md-text-button>
+            </div>
+        </section>
 
-                    <article class="font-card" data-drop-zone="new">
-                        <div class="font-card-topline">
-                            <span class="font-slot">FONT B</span>
-                            <span class="font-card-index">02</span>
-                        </div>
-                        <div class="drop-zone-content">
-                            <span class="upload-icon" aria-hidden="true"><span></span></span>
-                            <h2 data-role="file-name">No file selected</h2>
-                            <p data-role="file-details">Drop a font file here or choose a file</p>
-                            <input type="file" accept=".ttf,.otf" aria-label="Choose Font B">
-                            <md-filled-button data-action="browse">Choose font</md-filled-button>
-                        </div>
-                    </article>
-                </div>
+        <section id="tab-visual" role="tabpanel" aria-labelledby="tab-visual-button" hidden>
+            <p class="supporting-text">Visual comparison is not available yet.</p>
+        </section>
 
-                <div class="load-footer">
-                    <div class="supported-formats">
-                        <span class="format-label">SUPPORTED FORMATS</span>
-                        <span class="format-chip">TTF</span>
-                        <span class="format-chip">OTF</span>
-                    </div>
-                    <p class="load-hint">Both fonts are processed locally in your browser.</p>
-                </div>
-            </section>
+        <section id="tab-map" role="tabpanel" aria-labelledby="tab-map-button" hidden>
+            <p class="supporting-text">The glyph map is not available yet.</p>
+        </section>
 
-            <section class="tab-content" id="tab-diff" role="tabpanel" aria-labelledby="tab-diff-button" hidden>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">STRUCTURAL COMPARISON</p>
-                        <h1>Diff</h1>
-                        <p class="page-description">Compare glyph outlines and generate a detailed report.</p>
-                    </div>
-                    <span class="step-indicator">02 <span>/ 02</span></span>
-                </div>
-                <article class="workspace-card diff-card">
-                    <div class="workspace-card-header">
-                        <div>
-                            <h2>Font comparison</h2>
-                            <p>Run the comparison using the loaded font files.</p>
-                        </div>
-                        <md-filled-button id="generate-diff-btn" disabled>Generate Diff</md-filled-button>
-                    </div>
-                    <md-linear-progress id="loading" indeterminate hidden></md-linear-progress>
-                    <pre id="progress" class="progress-log" aria-live="polite" hidden></pre>
-                    <div id="result-actions" class="result-actions" hidden>
-                        <md-filled-button id="download-btn">Download HTML</md-filled-button>
-                        <md-filled-button id="new-tab-btn">Open report</md-filled-button>
-                    </div>
-                </article>
-            </section>
-
-            <section class="tab-content" id="tab-visual" role="tabpanel" aria-labelledby="tab-visual-button" hidden>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">RENDERED COMPARISON</p>
-                        <h1>Visual</h1>
-                        <p class="page-description">Inspect the appearance of both fonts side by side.</p>
-                    </div>
-                </div>
-                <article class="workspace-card empty-workspace">
-                    <span class="workspace-icon" aria-hidden="true">Aa</span>
-                    <h2>Visual workspace</h2>
-                    <p>This view is not available yet.</p>
-                </article>
-            </section>
-
-            <section class="tab-content" id="tab-map" role="tabpanel" aria-labelledby="tab-map-button" hidden>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">GLYPH EXPLORER</p>
-                        <h1>Map</h1>
-                        <p class="page-description">Browse the Unicode coverage of the loaded fonts.</p>
-                    </div>
-                </div>
-                <article class="workspace-card empty-workspace">
-                    <span class="workspace-icon" aria-hidden="true">U+</span>
-                    <h2>Glyph map</h2>
-                    <p>This view is not available yet.</p>
-                </article>
-            </section>
-
-            <section class="tab-content" id="tab-info" role="tabpanel" aria-labelledby="tab-info-button" hidden>
-                <div class="page-heading">
-                    <div>
-                        <p class="eyebrow">ABOUT THE PROJECT</p>
-                        <h1>Info</h1>
-                        <p class="page-description">Font analysis tools for inspecting font data and glyph differences.</p>
-                    </div>
-                </div>
-                <article class="workspace-card info-card">
-                    <h2>FontDiff</h2>
-                    <p>FontDiff compares font files locally and produces a standalone HTML report. Font processing runs in WebAssembly through a background worker.</p>
-                    <a href="https://github.com/Losketch/fontdiff/releases" target="_blank" rel="noreferrer">Desktop releases <span aria-hidden="true">↗</span></a>
-                </article>
-            </section>
-        </main>
-    </div>
+        <section id="tab-info" role="tabpanel" aria-labelledby="tab-info-button" hidden>
+            <p>FontDiff compares font files locally and generates a standalone HTML report.</p>
+            <md-text-button href="https://github.com/Losketch/fontdiff/releases" target="_blank">Desktop releases</md-text-button>
+        </section>
+    </main>
 </body>
 </html>

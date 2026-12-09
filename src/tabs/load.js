@@ -11,10 +11,6 @@ export function initLoadTab(onFileSelected) {
         };
 
         browseButton.addEventListener('click', () => input.click());
-        zone.addEventListener('click', event => {
-            if (event.target === input || event.target.closest('button, md-filled-button')) return;
-            input.click();
-        });
         input.addEventListener('change', () => {
             selectFile(input.files?.[0]);
             input.value = '';
@@ -45,13 +41,12 @@ export function renderLoadTab(fonts) {
 
         name.textContent = file?.name || 'No file selected';
         details.textContent = !file
-            ? 'Drop a font file here or choose a file'
+            ? ''
             : font.status === 'reading'
                 ? 'Reading file…'
                 : `${formatFileSize(file.size)} · ${font.status === 'ready' ? 'Ready' : 'Unavailable'}`;
         browseButton.textContent = file ? 'Replace font' : 'Choose font';
-        zone.classList.toggle('is-loaded', font?.status === 'ready');
-        zone.classList.toggle('is-loading', font?.status === 'reading');
+        browseButton.setAttribute('aria-label', `${file ? 'Replace' : 'Choose'} Font ${slot === 'old' ? 'A' : 'B'}`);
     }
 }
 
