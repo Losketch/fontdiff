@@ -4,6 +4,8 @@ mod hash;
 mod html;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
+#[cfg(any(target_arch = "wasm32", test))]
+mod font_map;
 
 pub use diff::diff_fonts;
 pub use font::{glyph_to_char, init_font_info, FontInfo};
@@ -78,4 +80,4 @@ fn render_comparison_html(old_data: &[u8], new_data: &[u8], comparison: &FontCom
 }
 
 #[cfg(target_arch = "wasm32")]
-pub use wasm::{compare_fonts_wasm, diff_fonts_wasm};
+pub use wasm::{compare_fonts_wasm, diff_fonts_wasm, font_map_wasm};

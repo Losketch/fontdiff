@@ -1,4 +1,4 @@
-import init, { compare_fonts_wasm } from '../pkg/font_diff.js';
+import init, { compare_fonts_wasm, font_map_wasm } from '../pkg/font_diff.js';
 
 let wasmInit = null;
 
@@ -42,12 +42,14 @@ self.addEventListener('message', async ({ data }) => {
         return;
     }
 
-    if (data.type !== 'diff') return;
+    if (!['diff', 'map'].includes(data.type)) return;
     const { id, oldData, newData } = data;
     try {
         await ensureWasm();
-        const result = compareWithLogs(id, oldData, newData);
-        self.postMessage({ type: 'result', id, result });
+        const result = data.type === 'map'
+            ? font_map_wasm(data.fontData)
+            : compareWithLogs(id, oldData, newData);
+        self.postMessage({ type: 'result', id, result }, data.type === 'map' ? [result.buffer] : []);
     } catch (error) {
         self.postMessage({ type: 'error', id, message: errorMessage(error) });
     }

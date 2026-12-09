@@ -85,11 +85,52 @@
         </section>
 
         <section id="tab-map" role="tabpanel" aria-labelledby="tab-map-button" hidden>
-            <p class="supporting-text">The glyph map is not available yet.</p>
+            <div class="toolbar map-controls">
+                <md-outlined-select id="map-font" label="Font">
+                    <md-select-option value="old" selected><div slot="headline">Font A</div></md-select-option>
+                    <md-select-option value="new"><div slot="headline">Font B</div></md-select-option>
+                </md-outlined-select>
+                <span id="map-filename" class="supporting-text"></span>
+            </div>
+            <p id="map-status" class="supporting-text" role="status">Load a font to browse its Unicode map.</p>
+            <div id="map-workspace" hidden>
+                <div class="map-search">
+                    <md-outlined-text-field id="map-search" label="Character or codepoint" placeholder="U+0041, $0041, A"></md-outlined-text-field>
+                    <md-outlined-button id="map-find">Find</md-outlined-button>
+                </div>
+                <p id="map-notice" class="supporting-text" role="status"></p>
+                <p id="map-render-status" class="supporting-text" role="status"></p>
+                <p id="map-empty" class="supporting-text" hidden>No Unicode characters are mapped in this font.</p>
+                <div id="map-browser" class="map-browser">
+                    <aside id="map-sidebar" class="map-sidebar" aria-label="Unicode blocks">
+                        <h2>Unicode Blocks</h2>
+                        <nav id="map-blocks" aria-label="Unicode blocks"></nav>
+                    </aside>
+                    <div id="map-resizer" class="map-resizer" role="separator" aria-label="Resize Unicode blocks" aria-orientation="vertical" aria-controls="map-sidebar" tabindex="0" aria-valuemin="150" aria-valuemax="450" aria-valuenow="240"></div>
+                    <div class="map-content">
+                        <h2 id="map-block-title"></h2>
+                        <div class="toolbar map-pager">
+                            <md-text-button id="map-previous">Previous</md-text-button>
+                            <span id="map-page-label" class="supporting-text" role="status"></span>
+                            <md-text-button id="map-next">Next</md-text-button>
+                            <div id="map-page-jump" class="map-page-jump" hidden>
+                                <md-outlined-text-field id="map-page" label="Page" type="number" min="1" step="1" value="1"></md-outlined-text-field>
+                                <md-text-button id="map-go">Go</md-text-button>
+                            </div>
+                        </div>
+                        <div id="map-selection" class="toolbar" hidden>
+                            <span id="map-selected-codepoint"></span>
+                            <md-text-button id="map-preview">Visual</md-text-button>
+                        </div>
+                        <div id="map-grid" class="map-grid" aria-label="Mapped characters"></div>
+                    </div>
+                </div>
+                <p class="supporting-text">Undefined Characters are mapped codepoints outside Unicode blocks. Previews use browser text rendering, not direct GID rendering.</p>
+            </div>
         </section>
 
         <section id="tab-info" role="tabpanel" aria-labelledby="tab-info-button" hidden>
-            <p>FontDiff compares font files locally, displays glyph differences and rendered text, and generates a standalone HTML report.</p>
+            <p>FontDiff compares font files locally, displays glyph differences, rendered text and Unicode maps, and generates a standalone HTML report.</p>
             <md-text-button href="https://github.com/Losketch/fontdiff/releases" target="_blank">Desktop releases</md-text-button>
         </section>
     </main>

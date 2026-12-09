@@ -2,7 +2,7 @@ import { rasterizeText, paintComparison } from '../visual-renderer.js';
 
 const SLOTS = ['old', 'new'];
 
-export function initVisualTab() {
+export function initVisualTab(faces) {
     const text = document.getElementById('visual-text');
     const size = document.getElementById('visual-size');
     const mode = document.getElementById('visual-mode');
@@ -11,8 +11,7 @@ export function initVisualTab() {
     const area = document.getElementById('visual-canvas-area');
     const canvas = document.getElementById('visual-canvas');
     const stats = document.getElementById('visual-stats');
-    const entries = { old: null, new: null };
-    let active = false, fonts = null, nextFamily = 0, frame = 0;
+    let active = false, fonts = null, frame = 0;
     let raster = null, rasterKey = null, paintedMode = null;
 
     function clearPreview() {
@@ -22,30 +21,6 @@ export function initVisualTab() {
         canvas.width = canvas.height = 0;
         area.hidden = true;
         stats.textContent = '';
-    }
-
-    function release(slot) {
-        const entry = entries[slot];
-        if (entry?.face) document.fonts.delete(entry.face);
-        entries[slot] = null;
-    }
-
-    function loadFace(slot, bytes) {
-        const family = `FontDiffPreview${++nextFamily}`;
-        const entry = { bytes, family, face: null, status: 'loading' };
-        entries[slot] = entry;
-        Promise.resolve().then(() => new FontFace(family, bytes).load()).then(face => {
-            if (entries[slot] !== entry) return;
-            document.fonts.add(face);
-            entry.face = face;
-            entry.status = 'ready';
-            refresh();
-        }).catch(error => {
-            if (entries[slot] !== entry) return;
-            console.error(error);
-            entry.status = 'failed';
-            refresh();
-        });
     }
 
     function refresh() {
@@ -58,14 +33,14 @@ export function initVisualTab() {
             return;
         }
         for (const slot of SLOTS) {
-            if (!entries[slot]) loadFace(slot, fonts[slot].bytes);
+            faces.load(slot, fonts[slot].bytes);
         }
-        if (SLOTS.some(slot => entries[slot].status === 'failed')) {
+        if (SLOTS.some(slot => faces.get(slot).status === 'failed')) {
             status.textContent = 'Unable to load a font for preview.';
             clearPreview();
             return;
         }
-        if (!SLOTS.every(slot => entries[slot].status === 'ready')) {
+        if (!SLOTS.every(slot => faces.get(slot).status === 'ready')) {
             status.textContent = 'Loading fonts…';
             clearPreview();
             return;
@@ -78,7 +53,7 @@ export function initVisualTab() {
         if (!active || frame) return;
         frame = requestAnimationFrame(() => {
             frame = 0;
-            if (active && SLOTS.every(slot => entries[slot]?.status === 'ready')) draw();
+            if (active && SLOTS.every(slot => faces.get(slot)?.status === 'ready')) draw();
         });
     }
 
@@ -92,10 +67,10 @@ export function initVisualTab() {
             status.textContent = 'Enter text to compare.';
             return;
         }
-        const key = JSON.stringify([value, px, ...SLOTS.map(slot => entries[slot].family)]);
+        const key = JSON.stringify([value, px, ...SLOTS.map(slot => faces.get(slot).family)]);
         try {
             if (key !== rasterKey) {
-                raster = rasterizeText(value, px, SLOTS.map(slot => entries[slot].family));
+                raster = rasterizeText(value, px, SLOTS.map(slot => faces.get(slot).family));
                 rasterKey = key;
                 paintedMode = null;
                 const { union, shared, oldOnly, newOnly, changed, coverageDelta, coverageUnion } = raster.stats;
@@ -125,14 +100,9 @@ export function initVisualTab() {
 
     return {
         render(nextFonts, visible) {
+            if (SLOTS.some(slot => fonts?.[slot]?.bytes !== nextFonts[slot]?.bytes)) clearPreview();
             fonts = nextFonts;
             active = visible;
-            for (const slot of SLOTS) {
-                if (entries[slot] && entries[slot].bytes !== fonts[slot]?.bytes) {
-                    release(slot);
-                    clearPreview();
-                }
-            }
             if (active) refresh();
         },
         setText(value) {
@@ -142,7 +112,6 @@ export function initVisualTab() {
         dispose() {
             active = false;
             if (frame) cancelAnimationFrame(frame);
-            for (const slot of SLOTS) release(slot);
             clearPreview();
         },
     };

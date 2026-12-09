@@ -88,3 +88,14 @@ fn glyph_object(
     set(&glyph, "codepoint", &codepoint)?;
     Ok(glyph.into())
 }
+
+/// Flat, sorted codepoint/GID pairs. Uint32Array owns a copy of the WASM data.
+#[wasm_bindgen]
+pub fn font_map_wasm(data: &[u8]) -> Result<js_sys::Uint32Array, JsValue> {
+    console_error_panic_hook::set_once();
+    let font = skrifa::font::FontRef::new(data)
+        .map_err(|error| JsValue::from_str(&error.to_string()))?;
+    let pairs = crate::font_map::unicode_mappings(&font)
+        .map_err(|error| JsValue::from_str(&error.to_string()))?;
+    Ok(js_sys::Uint32Array::from(pairs.as_slice()))
+}

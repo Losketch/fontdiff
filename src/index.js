@@ -15,6 +15,8 @@ import { getState, subscribe, updateState } from './app-state.js';
 import { initLoadTab, renderLoadTab } from './tabs/load.js';
 import { initDiffTab, renderDiffTab } from './tabs/diff.js';
 import { initVisualTab } from './tabs/visual.js';
+import { initMapTab } from './tabs/map.js';
+import { createFontFaces } from './font-faces.js';
 
 const client = new DiffClient();
 const tabs = document.getElementById('tab-bar');
@@ -25,16 +27,19 @@ const globalError = document.getElementById('global-error');
 const fileReadIds = { old: 0, new: 0 };
 let comparisonRevision = 0;
 
-const visual = initVisualTab();
+const faces = createFontFaces(render);
+const visual = initVisualTab(faces);
+function previewCodepoint(codepoint) {
+    visual.setText(String.fromCodePoint(codepoint));
+    updateState({ activeTab: 'visual' });
+}
+const map = initMapTab({ client, faces, onPreview: previewCodepoint });
 initLoadTab(selectFont);
 initDiffTab({
     onGenerate: generateDiff,
     onDownload: downloadHtml,
     onOpen: openReport,
-    onPreview: codepoint => {
-        visual.setText(String.fromCodePoint(codepoint));
-        updateState({ activeTab: 'visual' });
-    },
+    onPreview: previewCodepoint,
 });
 
 tabs.addEventListener('change', () => {
@@ -44,7 +49,7 @@ tabs.addEventListener('change', () => {
     }
 });
 
-subscribe(render);
+const unsubscribe = subscribe(render);
 render();
 
 client.ready.then(() => {
@@ -168,7 +173,9 @@ function render() {
         progress: state.progress,
     });
 
+    faces.sync(state.fonts);
     visual.render(state.fonts, state.activeTab === 'visual');
+    map.render(state.fonts, state.activeTab === 'map', state.workerReady, state.workerFailed);
 
     statusLabel.textContent = state.workerFailed ? 'Unavailable' : state.workerReady ? '' : 'Initializing';
     globalError.textContent = state.error || '';
@@ -177,7 +184,11 @@ function render() {
 
 window.addEventListener('pagehide', event => {
     if (!event.persisted) {
+        unsubscribe();
+        client.onFatal = null;
+        map.dispose();
         visual.dispose();
+        faces.dispose();
         client.terminate();
     }
 });

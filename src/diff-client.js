@@ -29,7 +29,7 @@ export default class DiffClient {
                 } else if (message.type === 'result' || message.type === 'error') {
                     this.pending.delete(message.id);
                     if (message.type === 'result') request.resolve(message.result);
-                    else request.reject(new Error(message.message || 'Font comparison failed'));
+                    else request.reject(new Error(message.message || 'Font processing failed'));
                 }
             });
             this.worker.addEventListener('error', error => {
@@ -56,7 +56,15 @@ export default class DiffClient {
         this.onFatal?.(error);
     }
 
-    async compare(oldData, newData, onLog) {
+    compare(oldData, newData, onLog) {
+        return this.request({ type: 'diff', oldData, newData }, onLog);
+    }
+
+    fontMap(fontData) {
+        return this.request({ type: 'map', fontData });
+    }
+
+    async request(message, onLog) {
         if (this.closed) throw new Error('Worker is unavailable');
         await this.ready;
         if (this.closed) throw new Error('Worker is unavailable');
@@ -64,8 +72,8 @@ export default class DiffClient {
         return new Promise((resolve, reject) => {
             this.pending.set(id, { resolve, reject, onLog });
             try {
-                // No transfer list: both buffers must stay usable for another comparison.
-                this.worker.postMessage({ type: 'diff', id, oldData, newData });
+                // No transfer list: loaded font buffers must remain available.
+                this.worker.postMessage({ ...message, id });
             } catch (error) {
                 this.pending.delete(id);
                 reject(error);
