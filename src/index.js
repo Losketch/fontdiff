@@ -4,12 +4,17 @@ import '@material/web/button/filled-button.js';
 import '@material/web/button/outlined-button.js';
 import '@material/web/button/text-button.js';
 import '@material/web/divider/divider.js';
+import '@material/web/textfield/outlined-text-field.js';
+import '@material/web/slider/slider.js';
+import '@material/web/select/outlined-select.js';
+import '@material/web/select/select-option.js';
 import '@material/web/progress/linear-progress.js';
 import './styles.css';
 import DiffClient from './diff-client.js';
 import { getState, subscribe, updateState } from './app-state.js';
 import { initLoadTab, renderLoadTab } from './tabs/load.js';
 import { initDiffTab, renderDiffTab } from './tabs/diff.js';
+import { initVisualTab } from './tabs/visual.js';
 
 const client = new DiffClient();
 const tabs = document.getElementById('tab-bar');
@@ -20,11 +25,16 @@ const globalError = document.getElementById('global-error');
 const fileReadIds = { old: 0, new: 0 };
 let comparisonRevision = 0;
 
+const visual = initVisualTab();
 initLoadTab(selectFont);
 initDiffTab({
     onGenerate: generateDiff,
     onDownload: downloadHtml,
     onOpen: openReport,
+    onPreview: codepoint => {
+        visual.setText(String.fromCodePoint(codepoint));
+        updateState({ activeTab: 'visual' });
+    },
 });
 
 tabs.addEventListener('change', () => {
@@ -82,7 +92,7 @@ async function selectFont(slot, file) {
 
 function invalidateComparison() {
     comparisonRevision++;
-    updateState({ report: null, progress: [], error: null });
+    updateState({ comparison: null, progress: [], error: null });
 }
 
 async function generateDiff() {
@@ -93,18 +103,18 @@ async function generateDiff() {
     updateState({
         activeTab: 'diff',
         isRunning: true,
-        report: null,
+        comparison: null,
         progress: [],
         error: null,
     });
 
     try {
-        const report = await client.compare(fonts.old.bytes, fonts.new.bytes, message => {
+        const comparison = await client.compare(fonts.old.bytes, fonts.new.bytes, message => {
             if (taskRevision !== comparisonRevision) return;
             const progress = [...getState().progress, message];
             updateState({ progress });
         });
-        if (taskRevision === comparisonRevision) updateState({ report });
+        if (taskRevision === comparisonRevision) updateState({ comparison });
     } catch (error) {
         if (taskRevision === comparisonRevision) {
             console.error(error);
@@ -116,7 +126,7 @@ async function generateDiff() {
 }
 
 function downloadHtml() {
-    const report = getState().report;
+    const report = getState().comparison?.report;
     if (!report) return;
     const url = URL.createObjectURL(new Blob([report], { type: 'text/html' }));
     const link = document.createElement('a');
@@ -129,7 +139,7 @@ function downloadHtml() {
 }
 
 function openReport() {
-    const report = getState().report;
+    const report = getState().comparison?.report;
     if (!report) return;
     const url = URL.createObjectURL(new Blob([report], { type: 'text/html' }));
     const tab = window.open(url, '_blank');
@@ -154,13 +164,20 @@ function render() {
         canCompare: state.workerReady && fontsReady,
         fontsReady,
         isRunning: state.isRunning,
-        hasReport: Boolean(state.report),
+        comparison: state.comparison,
         progress: state.progress,
     });
+
+    visual.render(state.fonts, state.activeTab === 'visual');
 
     statusLabel.textContent = state.workerFailed ? 'Unavailable' : state.workerReady ? '' : 'Initializing';
     globalError.textContent = state.error || '';
     globalError.hidden = !state.error;
 }
 
-window.addEventListener('beforeunload', () => client.terminate());
+window.addEventListener('pagehide', event => {
+    if (!event.persisted) {
+        visual.dispose();
+        client.terminate();
+    }
+});

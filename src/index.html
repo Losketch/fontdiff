@@ -57,10 +57,31 @@
                 <md-outlined-button id="download-btn">Download HTML</md-outlined-button>
                 <md-text-button id="new-tab-btn">Open report</md-text-button>
             </div>
+            <div id="diff-results" hidden></div>
         </section>
 
         <section id="tab-visual" role="tabpanel" aria-labelledby="tab-visual-button" hidden>
-            <p class="supporting-text">Visual comparison is not available yet.</p>
+            <p id="visual-status" class="supporting-text" role="status">Load two fonts to compare them.</p>
+            <div id="visual-workspace" hidden>
+                <div class="visual-controls">
+                    <md-outlined-text-field id="visual-text" label="Sample text" type="textarea" rows="3" maxlength="1000" value="The quick brown fox jumps over the lazy dog.&#10;ABCDEFGHIJKLMNOPQRSTUVWXYZ&#10;abcdefghijklmnopqrstuvwxyz 0123456789"></md-outlined-text-field>
+                    <div class="visual-settings">
+                        <label for="visual-size">Font size: <output id="visual-size-value">48 px</output></label>
+                        <md-slider id="visual-size" aria-label="Font size" min="12" max="160" value="48" step="1"></md-slider>
+                        <md-outlined-select id="visual-mode" label="View">
+                            <md-select-option value="overlay" selected><div slot="headline">Overlay</div></md-select-option>
+                            <md-select-option value="old"><div slot="headline">Font A</div></md-select-option>
+                            <md-select-option value="new"><div slot="headline">Font B</div></md-select-option>
+                        </md-outlined-select>
+                    </div>
+                </div>
+                <p class="supporting-text visual-legend"><span class="legend-old">Font A</span> · <span class="legend-new">Font B</span> · Shared coverage: dark</p>
+                <div class="canvas-scroll" id="visual-canvas-area" hidden>
+                    <canvas id="visual-canvas" role="img" aria-label="Rendered font comparison"></canvas>
+                </div>
+                <p id="visual-stats" role="status" class="supporting-text"></p>
+                <p class="supporting-text">Pixel statistics compare rendered alpha coverage at the selected size. Browser shaping, antialiasing and fallback fonts can affect the result.</p>
+            </div>
         </section>
 
         <section id="tab-map" role="tabpanel" aria-labelledby="tab-map-button" hidden>
@@ -68,7 +89,7 @@
         </section>
 
         <section id="tab-info" role="tabpanel" aria-labelledby="tab-info-button" hidden>
-            <p>FontDiff compares font files locally and generates a standalone HTML report.</p>
+            <p>FontDiff compares font files locally, displays glyph differences and rendered text, and generates a standalone HTML report.</p>
             <md-text-button href="https://github.com/Losketch/fontdiff/releases" target="_blank">Desktop releases</md-text-button>
         </section>
     </main>

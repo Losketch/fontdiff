@@ -2,6 +2,8 @@ mod diff;
 mod font;
 mod hash;
 mod html;
+#[cfg(target_arch = "wasm32")]
+mod wasm;
 
 pub use diff::diff_fonts;
 pub use font::{glyph_to_char, init_font_info, FontInfo};
@@ -28,10 +30,18 @@ pub fn compare_font_data(
     old_data: &[u8],
     new_data: &[u8],
 ) -> Result<FontComparison, Box<dyn std::error::Error>> {
+    compare_font_data_with_changes(old_data, new_data).map(|(comparison, _)| comparison)
+}
+
+fn compare_font_data_with_changes(
+    old_data: &[u8],
+    new_data: &[u8],
+) -> Result<(FontComparison, Vec<diff::GlyphChange>), Box<dyn std::error::Error>> {
     let old = init_font_info(skrifa::font::FontRef::new(old_data)?);
     let new = init_font_info(skrifa::font::FontRef::new(new_data)?);
-    let diff = diff_fonts(&old, &new);
-    Ok(FontComparison { old, new, diff })
+    let changes = diff::diff_glyphs(&old, &new);
+    let diff = diff::summarize_changes(&old, &new, &changes);
+    Ok((FontComparison { old, new, diff }, changes))
 }
 
 // Prefer font signatures over filenames: browser uploads may have arbitrary
@@ -49,7 +59,11 @@ pub fn run_diff_core(
     new_data: &[u8],
 ) -> Result<String, Box<dyn std::error::Error>> {
     let comparison = compare_font_data(old_data, new_data)?;
-    Ok(generate_html_report(
+    Ok(render_comparison_html(old_data, new_data, &comparison))
+}
+
+fn render_comparison_html(old_data: &[u8], new_data: &[u8], comparison: &FontComparison) -> String {
+    generate_html_report(
         old_data,
         new_data,
         &comparison.old,
@@ -60,20 +74,8 @@ pub fn run_diff_core(
             new_mime: font_mime_type(new_data),
             ..HtmlOptions::default()
         },
-    ))
+    )
 }
 
 #[cfg(target_arch = "wasm32")]
-mod wasm {
-    use super::run_diff_core;
-    use wasm_bindgen::prelude::*;
-
-    #[wasm_bindgen]
-    pub fn diff_fonts_wasm(old_data: &[u8], new_data: &[u8]) -> Result<String, JsValue> {
-        console_error_panic_hook::set_once();
-        run_diff_core(old_data, new_data).map_err(|error| JsValue::from_str(&error.to_string()))
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
-pub use wasm::diff_fonts_wasm;
+pub use wasm::{compare_fonts_wasm, diff_fonts_wasm};

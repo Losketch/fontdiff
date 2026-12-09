@@ -1,4 +1,4 @@
-import init, { diff_fonts_wasm } from '../pkg/font_diff.js';
+import init, { compare_fonts_wasm } from '../pkg/font_diff.js';
 
 let wasmInit = null;
 
@@ -25,7 +25,7 @@ function compareWithLogs(id, oldData, newData) {
             const message = args.map(String).join(' ');
             self.postMessage({ type: 'log', id, message });
         };
-        return diff_fonts_wasm(oldData, newData);
+        return compare_fonts_wasm(oldData, newData);
     } finally {
         console.log = originalLog;
     }

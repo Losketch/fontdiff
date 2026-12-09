@@ -4,7 +4,7 @@ const state = {
     workerFailed: false,
     isRunning: false,
     activeTab: 'load',
-    report: null,
+    comparison: null,
     progress: [],
     error: null,
 };

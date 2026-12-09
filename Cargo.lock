@@ -185,6 +185,7 @@ dependencies = [
  "clap",
  "console_error_panic_hook",
  "font-types",
+ "js-sys",
  "rayon",
  "read-fonts",
  "skrifa",
