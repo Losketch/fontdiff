@@ -2,154 +2,182 @@ import '@material/web/button/filled-button.js';
 import '@material/web/progress/linear-progress.js';
 import './styles.css';
 import DiffClient from './diff-client.js';
-
-const loadingInit = document.getElementById('loading-init');
-const uploadSection = document.getElementById('upload-section');
-const oldFontBtn = document.getElementById('old-font-btn');
-const newFontBtn = document.getElementById('new-font-btn');
-const oldFontInput = document.getElementById('old-font-input');
-const newFontInput = document.getElementById('new-font-input');
-const oldFontName = document.getElementById('old-font-name');
-const newFontName = document.getElementById('new-font-name');
-const diffBtn = document.getElementById('diff-btn');
-const loading = document.getElementById('loading');
-const progressDiv = document.getElementById('progress');
-const errorDiv = document.getElementById('error');
-const resultActions = document.getElementById('result-actions');
-const downloadBtn = document.getElementById('download-btn');
-const newTabBtn = document.getElementById('new-tab-btn');
+import { getState, subscribe, updateState } from './app-state.js';
+import { initLoadTab, renderLoadTab } from './tabs/load.js';
+import { initDiffTab, renderDiffTab } from './tabs/diff.js';
 
 const client = new DiffClient();
-const fonts = { old: null, new: null };
-const fileReads = { old: 0, new: 0 };
-let ready = false;
-let running = false;
-let revision = 0;
-let currentHtmlResult = null;
-let errorTimer = null;
+const tabButtons = [...document.querySelectorAll('.tab-button')];
+const tabPanels = [...document.querySelectorAll('.tab-content')];
+const statusLabel = document.querySelector('#app-status span:last-child');
+const globalError = document.getElementById('global-error');
+const fileReadIds = { old: 0, new: 0 };
+let comparisonRevision = 0;
 
-function updateButtonState() {
-    diffBtn.disabled = !ready || running || !fonts.old || !fonts.new;
+initLoadTab(selectFont);
+initDiffTab({
+    onGenerate: generateDiff,
+    onDownload: downloadHtml,
+    onOpen: openReport,
+});
+
+for (const button of tabButtons) {
+    button.addEventListener('click', () => switchTab(button.dataset.tab));
 }
 
-function hideError() {
-    clearTimeout(errorTimer);
-    errorDiv.style.display = 'none';
-}
+document.querySelector('[data-home]').addEventListener('click', event => {
+    event.preventDefault();
+    switchTab('load');
+});
 
-function showError(message) {
-    hideError();
-    errorDiv.textContent = message;
-    errorDiv.style.display = 'block';
-    errorTimer = setTimeout(() => { errorDiv.style.display = 'none'; }, 5000);
-}
+subscribe(render);
+render();
 
-function invalidateResult() {
-    revision++;
-    currentHtmlResult = null;
-    resultActions.style.display = 'none';
-    progressDiv.textContent = '';
-    progressDiv.style.display = 'none';
-    hideError();
-}
+client.ready.then(() => {
+    updateState({ workerReady: true, error: null });
+}).catch(error => {
+    console.error(error);
+    updateState({ workerReady: false, error: 'Initialization failed.' });
+});
 
-async function selectFont(side, input, label) {
-    const file = input.files?.[0];
+client.onFatal = error => {
+    console.error(error);
+    updateState({ workerReady: false, isRunning: false, error: 'Background processing is unavailable.' });
+};
+
+async function selectFont(slot, file) {
     if (!file) return;
-    const readId = ++fileReads[side];
-    invalidateResult();
-    fonts[side] = null;
-    label.textContent = file.name;
-    updateButtonState();
+    if (!/\.(ttf|otf)$/i.test(file.name)) {
+        fileReadIds[slot]++;
+        const fonts = { ...getState().fonts };
+        if (fonts[slot]?.status === 'reading') fonts[slot] = null;
+        updateState({ fonts, error: 'Choose a TTF or OTF font file.' });
+        return;
+    }
+
+    const readId = ++fileReadIds[slot];
+    invalidateComparison();
+    const fonts = { ...getState().fonts, [slot]: { file, bytes: null, status: 'reading' } };
+    updateState({ fonts, error: null });
+
     try {
         const bytes = new Uint8Array(await file.arrayBuffer());
-        if (readId !== fileReads[side]) return;
-        fonts[side] = bytes;
+        if (readId !== fileReadIds[slot]) return;
+        const latestFonts = getState().fonts;
+        updateState({ fonts: { ...latestFonts, [slot]: { file, bytes, status: 'ready' } } });
     } catch (error) {
-        if (readId !== fileReads[side]) return;
-        label.textContent = 'File not selected';
-        showError(`读取${side === 'old' ? '旧' : '新'}字体文件失败: ${error.message}`);
+        if (readId !== fileReadIds[slot]) return;
         console.error(error);
-    } finally {
-        updateButtonState();
+        const latestFonts = getState().fonts;
+        updateState({
+            fonts: { ...latestFonts, [slot]: null },
+            error: 'Unable to read the selected file.',
+        });
     }
+}
+
+function invalidateComparison() {
+    comparisonRevision++;
+    updateState({ isRunning: false, report: null, progress: [], error: null });
 }
 
 async function generateDiff() {
-    if (!ready || running || !fonts.old || !fonts.new) return;
-    running = true;
-    invalidateResult();
-    // invalidateResult changes the revision; capture the version of this run.
-    const taskRevision = revision;
-    progressDiv.style.display = 'block';
-    loading.style.display = 'block';
-    updateButtonState();
+    const { fonts, workerReady, isRunning } = getState();
+    if (!workerReady || isRunning || !fonts.old?.bytes || !fonts.new?.bytes) return;
+
+    const taskRevision = ++comparisonRevision;
+    updateState({
+        activeTab: 'diff',
+        isRunning: true,
+        report: null,
+        progress: [],
+        error: null,
+    });
 
     try {
-        const html = await client.compare(fonts.old, fonts.new, message => {
-            if (taskRevision !== revision) return;
-            progressDiv.textContent += message + '\n';
-            progressDiv.scrollTop = progressDiv.scrollHeight;
+        const report = await client.compare(fonts.old.bytes, fonts.new.bytes, message => {
+            if (taskRevision !== comparisonRevision) return;
+            const progress = [...getState().progress, message];
+            updateState({ progress });
         });
-        if (taskRevision === revision) {
-            currentHtmlResult = html;
-            resultActions.style.display = 'flex';
-        }
+        if (taskRevision === comparisonRevision) updateState({ report });
     } catch (error) {
-        if (taskRevision === revision) showError('生成 Diff 失败: ' + error.message);
+        if (taskRevision === comparisonRevision) {
+            console.error(error);
+            updateState({ error: 'Font comparison failed.' });
+        }
     } finally {
-        running = false;
-        loading.style.display = 'none';
-        updateButtonState();
+        if (taskRevision === comparisonRevision) updateState({ isRunning: false });
     }
 }
 
-function reportUrl() {
-    return URL.createObjectURL(new Blob([currentHtmlResult], { type: 'text/html' }));
-}
-
 function downloadHtml() {
-    if (!currentHtmlResult) return;
-    const url = reportUrl();
+    const report = getState().report;
+    if (!report) return;
+    const url = URL.createObjectURL(new Blob([report], { type: 'text/html' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = 'font-diff.html';
     document.body.appendChild(link);
     link.click();
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-function openInNewTab() {
-    if (!currentHtmlResult) return;
-    const url = reportUrl();
+function openReport() {
+    const report = getState().report;
+    if (!report) return;
+    const url = URL.createObjectURL(new Blob([report], { type: 'text/html' }));
     const tab = window.open(url, '_blank');
-    if (!tab) showError('浏览器阻止了新窗口，请允许弹出窗口后重试。');
-    setTimeout(() => URL.revokeObjectURL(url), tab ? 60_000 : 0);
+    if (!tab) updateState({ error: 'The report could not be opened. Check your browser popup settings.' });
+    else tab.opener = null;
+    window.setTimeout(() => URL.revokeObjectURL(url), tab ? 60_000 : 0);
 }
 
-oldFontBtn.addEventListener('click', () => oldFontInput.click());
-newFontBtn.addEventListener('click', () => newFontInput.click());
-oldFontInput.addEventListener('change', () => selectFont('old', oldFontInput, oldFontName));
-newFontInput.addEventListener('change', () => selectFont('new', newFontInput, newFontName));
-diffBtn.addEventListener('click', generateDiff);
-downloadBtn.addEventListener('click', downloadHtml);
-newTabBtn.addEventListener('click', openInNewTab);
+function switchTab(tabName) {
+    const button = tabButtons.find(item => item.dataset.tab === tabName);
+    if (!button || button.disabled) return;
+    updateState({ activeTab: tabName });
+}
+
+function render() {
+    const state = getState();
+    const fontsReady = state.fonts.old?.status === 'ready' && state.fonts.new?.status === 'ready';
+
+    for (const button of tabButtons) {
+        const tabName = button.dataset.tab;
+        const active = state.activeTab === tabName;
+        button.disabled = !['load', 'info'].includes(tabName) && !fontsReady;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-selected', String(active));
+    }
+
+    for (const panel of tabPanels) {
+        const active = panel.id === `tab-${state.activeTab}`;
+        panel.classList.toggle('is-active', active);
+        panel.hidden = !active;
+    }
+
+    if (!fontsReady && !['load', 'info'].includes(state.activeTab)) {
+        updateState({ activeTab: 'load' });
+        return;
+    }
+
+    renderLoadTab(state.fonts);
+    renderDiffTab({
+        canCompare: state.workerReady && fontsReady,
+        isRunning: state.isRunning,
+        hasReport: Boolean(state.report),
+        progress: state.progress,
+    });
+
+    statusLabel.textContent = !state.workerReady
+        ? 'Initializing'
+        : fontsReady
+            ? 'Two fonts loaded'
+            : 'Ready';
+    globalError.textContent = state.error || '';
+    globalError.hidden = !state.error;
+}
+
 window.addEventListener('beforeunload', () => client.terminate());
-
-client.onFatal = error => {
-    if (!ready) return; // The initialization handler reports its own error.
-    ready = false;
-    updateButtonState();
-    showError('Worker 不可用: ' + error.message);
-};
-
-client.ready.then(() => {
-    ready = true;
-    loadingInit.style.display = 'none';
-    uploadSection.style.display = 'block';
-    updateButtonState();
-}).catch(error => {
-    loadingInit.textContent = 'WASM 初始化失败';
-    showError('初始化失败: ' + error.message);
-});

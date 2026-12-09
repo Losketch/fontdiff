@@ -33,12 +33,17 @@ pub fn init_font_info(font: FontRef<'_>) -> FontInfo {
     log_time!("    [init] Parse metadata: {num_glyphs} glyphs");
 
     let (mut name_to_id, mut id_to_name) = read_post_names(&font, num_glyphs);
-    if id_to_name.len() < 100 {
+    // A partially populated `post` table is not limited to small fonts.
+    // Fill missing names individually without overwriting names already read.
+    if id_to_name.len() < num_glyphs {
         let glyph_names = GlyphNames::new(&font);
         for &gid in &glyph_ids {
+            if id_to_name.contains_key(&gid) {
+                continue;
+            }
             if let Some(name) = glyph_names.get(gid) {
                 let name = name.as_str().to_owned();
-                name_to_id.insert(name.clone(), gid);
+                name_to_id.entry(name.clone()).or_insert(gid);
                 id_to_name.insert(gid, name);
             }
         }
@@ -139,7 +144,7 @@ fn insert_name(
 ) {
     let gid = GlyphId::new(index as u32);
     let name = name.to_owned();
-    name_to_id.insert(name.clone(), gid);
+    name_to_id.entry(name.clone()).or_insert(gid);
     id_to_name.insert(gid, name);
 }
 
