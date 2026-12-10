@@ -1,0 +1,21 @@
+                <section id="tab-diff" role="tabpanel" aria-labelledby="tab-diff-button" hidden>
+                    <div class="workspace-heading">
+                        <div>
+                            <p class="eyebrow" data-i18n="diff.eyebrow">STRUCTURAL ANALYSIS</p>
+                            <h2 data-i18n="diff.title">Glyph differences</h2>
+                            <p data-i18n="diff.description">Compare glyph names, outlines and mappings between the original and new fonts.</p>
+                        </div>
+                    </div>
+                    <div class="toolbar diff-toolbar">
+                        <p id="diff-hint" class="supporting-text" data-i18n="diff.loadTwo">Load two fonts to compare them.</p>
+                        <md-filled-button id="generate-diff-btn" data-i18n="diff.generate" disabled>Generate Diff</md-filled-button>
+                    </div>
+                    <md-linear-progress id="loading" aria-label="Comparing fonts" data-i18n-aria-label="diff.loading" indeterminate hidden></md-linear-progress>
+                    <pre id="progress" class="progress-log" aria-live="polite" hidden></pre>
+                    <div id="result-actions" class="actions" hidden>
+                        <md-outlined-button id="download-btn" data-i18n="diff.download">Download HTML</md-outlined-button>
+                        <md-text-button id="new-tab-btn" data-i18n="diff.open">Open report</md-text-button>
+                    </div>
+                    <p id="diff-location" class="supporting-text" role="status" hidden></p>
+                    <div id="diff-results" hidden></div>
+                </section>

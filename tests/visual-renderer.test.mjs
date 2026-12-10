@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compareCoverage } from '../src/visual-renderer.js';
+import { compareCoverage } from '../src/web/pages/visual/renderer.js';
 
 const mask = (...alphas) => new Uint8ClampedArray(alphas.flatMap(a => [0, 0, 0, a]));
 

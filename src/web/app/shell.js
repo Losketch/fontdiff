@@ -1,4 +1,4 @@
-import { t } from './i18n.js';
+import { t } from '../preferences/i18n.js';
 
 const SIDEBAR_STORAGE_KEY = 'fontdiff-sidebar-collapsed';
 

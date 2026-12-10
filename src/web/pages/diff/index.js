@@ -1,6 +1,6 @@
-import { CATEGORIES, locateDifference } from '../diff-location.js';
-import { formatCodepoint } from '../map-data.js';
-import { getLocale, t } from '../i18n.js';
+import { CATEGORIES, locateDifference } from './location.js';
+import { formatCodepoint } from '../../fonts/map-data.js';
+import { getLocale, t } from '../../preferences/i18n.js';
 
 const PAGE_SIZE = 100;
 let displayedComparison;

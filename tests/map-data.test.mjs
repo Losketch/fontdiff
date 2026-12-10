@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCKS, UNICODE_VERSION } from '../src/unicode-blocks.js';
-import { formatCodepoint, groupMappings, locateCodepoint, parseCodepoint, MAP_PAGE_SIZE } from '../src/map-data.js';
+import { BLOCKS, UNICODE_VERSION } from '../src/web/fonts/unicode-blocks.js';
+import { formatCodepoint, groupMappings, locateCodepoint, parseCodepoint, MAP_PAGE_SIZE } from '../src/web/fonts/map-data.js';
 
 const pairs = (...entries) => new Uint32Array(entries.flat());
 

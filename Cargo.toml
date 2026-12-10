@@ -4,12 +4,13 @@ version = "0.2.0"
 edition = "2021"
 
 [lib]
+path = "src/rust/lib.rs"
 name = "font_diff"
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
 name = "font-diff"
-path = "src/main.rs"
+path = "src/rust/main.rs"
 
 [dependencies]
 read-fonts = "0.41"

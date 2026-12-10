@@ -1,4 +1,4 @@
-import { getLocale, t } from '../i18n.js';
+import { getLocale, t } from '../../preferences/i18n.js';
 
 const SLOTS = ['old', 'new'];
 const slotKey = slot => slot === 'old' ? 'Original' : 'New';

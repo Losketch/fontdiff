@@ -1,4 +1,4 @@
-import { isScalar } from './map-data.js';
+import { isScalar } from '../fonts/map-data.js';
 
 const TABS = ['load', 'diff', 'visual', 'map', 'info'];
 

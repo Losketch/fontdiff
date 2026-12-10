@@ -1,6 +1,6 @@
-import { MAP_PAGE_SIZE, formatCodepoint, locateCodepoint, parseCodepoint } from '../map-data.js';
-import { BLOCKS, UNICODE_VERSION } from '../unicode-blocks.js';
-import { getLocale, t } from '../i18n.js';
+import { MAP_PAGE_SIZE, formatCodepoint, locateCodepoint, parseCodepoint } from '../../fonts/map-data.js';
+import { BLOCKS, UNICODE_VERSION } from '../../fonts/unicode-blocks.js';
+import { getLocale, t } from '../../preferences/i18n.js';
 
 const SLOTS = ['old', 'new'];
 const byId = id => document.getElementById(`map-${id}`);

@@ -1,0 +1,38 @@
+                <section id="tab-load" role="tabpanel" aria-labelledby="tab-load-button">
+                    <div class="workspace-heading">
+                        <div>
+                            <p class="eyebrow" data-i18n="load.eyebrow">FONT SOURCES</p>
+                            <h2 data-i18n="load.title">Load fonts</h2>
+                            <p data-i18n="load.description">Choose two font files to inspect and compare. Files are processed locally in your browser.</p>
+                        </div>
+                    </div>
+                    <div class="font-slot is-empty" data-drop-zone="old" role="button" tabindex="0" aria-label="Choose original font" data-i18n-aria-label="font.chooseOriginal">
+                        <div class="font-slot-heading"><span class="font-slot-role" data-i18n="font.original.badge">ORIGINAL</span></div>
+                        <div class="font-details">
+                            <h2 data-i18n="font.original.title">Original font</h2>
+                            <p data-role="file-name" data-i18n="font.noFile">No file selected</p>
+                            <p class="supporting-text" data-role="file-details"></p>
+                            <p class="supporting-text" data-role="file-error" role="alert" hidden></p>
+                        </div>
+                        <div class="font-slot-actions">
+                            <input type="file" accept=".ttf,.otf" aria-label="Choose original font" data-i18n-aria-label="font.chooseOriginal" hidden>
+                            <md-outlined-button data-action="browse" aria-label="Choose original font" data-i18n-aria-label="font.chooseOriginal" data-i18n="font.choose">Choose font</md-outlined-button>
+                            <md-text-button data-action="clear" data-i18n="common.remove" hidden>Remove</md-text-button>
+                        </div>
+                    </div>
+                    <div class="font-slot is-empty" data-drop-zone="new" role="button" tabindex="0" aria-label="Choose new font" data-i18n-aria-label="font.chooseNew">
+                        <div class="font-slot-heading"><span class="font-slot-role" data-i18n="font.new.badge">NEW</span></div>
+                        <div class="font-details">
+                            <h2 data-i18n="font.new.title">New font</h2>
+                            <p data-role="file-name" data-i18n="font.noFile">No file selected</p>
+                            <p class="supporting-text" data-role="file-details"></p>
+                            <p class="supporting-text" data-role="file-error" role="alert" hidden></p>
+                        </div>
+                        <div class="font-slot-actions">
+                            <input type="file" accept=".ttf,.otf" aria-label="Choose new font" data-i18n-aria-label="font.chooseNew" hidden>
+                            <md-outlined-button data-action="browse" aria-label="Choose new font" data-i18n-aria-label="font.chooseNew" data-i18n="font.choose">Choose font</md-outlined-button>
+                            <md-text-button data-action="clear" data-i18n="common.remove" hidden>Remove</md-text-button>
+                        </div>
+                    </div>
+                    <p class="supporting-text load-hint" data-i18n="font.dropHint">Drop a TTF or OTF file onto either card, or use Choose font. Selecting a new file replaces the current font in that slot.</p>
+                </section>

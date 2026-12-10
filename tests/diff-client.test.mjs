@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import DiffClient from '../src/diff-client.js';
+import DiffClient from '../src/web/fonts/diff-client.js';
 
 class FakeWorker extends EventTarget {
     messages = [];

@@ -1,0 +1,8 @@
+.info-card {
+    max-width: 760px;
+    padding: 20px;
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 16px;
+}
+.info-card p { margin: 0 0 14px; line-height: 1.6; }

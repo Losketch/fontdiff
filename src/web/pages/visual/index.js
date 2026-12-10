@@ -1,6 +1,6 @@
-import { rasterizeText, paintComparison } from '../visual-renderer.js';
-import { singleCodepoint } from '../navigation.js';
-import { getLocale, t } from '../i18n.js';
+import { rasterizeText, paintComparison } from './renderer.js';
+import { singleCodepoint } from '../../app/navigation.js';
+import { getLocale, t } from '../../preferences/i18n.js';
 
 const SLOTS = ['old', 'new'];
 

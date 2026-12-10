@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeThemeMode, initTheme } from '../src/theme.js';
-import { normalizeLanguageMode, resolveLocale, t } from '../src/i18n.js';
-import { parseSidebarPreference, initShell } from '../src/shell.js';
+import { normalizeThemeMode, initTheme } from '../src/web/preferences/theme.js';
+import { normalizeLanguageMode, resolveLocale, t } from '../src/web/preferences/i18n.js';
+import { parseSidebarPreference, initShell } from '../src/web/app/shell.js';
 
 class FakeClassList {
     values = new Set();

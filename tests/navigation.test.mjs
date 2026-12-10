@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoute, formatRoute, singleCodepoint } from '../src/navigation.js';
-import { lookupGid } from '../src/map-data.js';
-import { CATEGORIES, locateDifference } from '../src/diff-location.js';
-import { createFontMaps } from '../src/font-maps.js';
+import { parseRoute, formatRoute, singleCodepoint } from '../src/web/app/navigation.js';
+import { lookupGid } from '../src/web/fonts/map-data.js';
+import { CATEGORIES, locateDifference } from '../src/web/pages/diff/location.js';
+import { createFontMaps } from '../src/web/fonts/font-maps.js';
 
 test('routes round trip with supplementary and zero codepoints, preserving font slots', () => {
     for (const tab of ['map', 'visual', 'diff']) {

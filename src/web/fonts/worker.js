@@ -1,4 +1,4 @@
-import init, { compare_fonts_wasm, font_map_wasm } from '../pkg/font_diff.js';
+import init, { compare_fonts_wasm, font_map_wasm } from '../../../pkg/font_diff.js';
 
 let wasmInit = null;
 

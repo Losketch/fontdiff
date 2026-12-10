@@ -1,0 +1,52 @@
+                <section id="tab-map" role="tabpanel" aria-labelledby="tab-map-button" hidden>
+                    <div class="workspace-heading">
+                        <div>
+                            <p class="eyebrow" data-i18n="map.eyebrow">UNICODE EXPLORER</p>
+                            <h2 data-i18n="map.title">Character map</h2>
+                            <p data-i18n="map.description">Browse mapped Unicode characters by block, search by codepoint, and jump to Visual or Diff.</p>
+                        </div>
+                    </div>
+                    <div class="toolbar map-controls">
+                        <md-outlined-select id="map-font" label="Font" data-i18n-label="map.font">
+                            <md-select-option value="old" selected><div slot="headline" data-i18n="visual.original">Font A</div></md-select-option>
+                            <md-select-option value="new"><div slot="headline" data-i18n="visual.new">Font B</div></md-select-option>
+                        </md-outlined-select>
+                        <span id="map-filename" class="supporting-text"></span>
+                    </div>
+                    <p id="map-status" class="supporting-text" role="status" data-i18n="map.load">Load a font to browse its Unicode map.</p>
+                    <div id="map-workspace" hidden>
+                        <div class="map-search">
+                            <md-outlined-text-field id="map-search" label="Character or codepoint" data-i18n-label="map.characterOrCodepoint" placeholder="U+0041, $0041, A"></md-outlined-text-field>
+                            <md-outlined-button id="map-find" data-i18n="map.find">Find</md-outlined-button>
+                        </div>
+                        <p id="map-notice" class="supporting-text" role="status"></p>
+                        <p id="map-render-status" class="supporting-text" role="status"></p>
+                        <p id="map-empty" class="supporting-text" data-i18n="map.empty" hidden>No Unicode characters are mapped in this font.</p>
+                        <div id="map-browser" class="map-browser">
+                            <aside id="map-sidebar" class="map-sidebar" aria-label="Unicode blocks" data-i18n-aria-label="map.blocks">
+                                <h2 data-i18n="map.blocks">Unicode Blocks</h2>
+                                <nav id="map-blocks" aria-label="Unicode blocks" data-i18n-aria-label="map.blocks"></nav>
+                            </aside>
+                            <div id="map-resizer" class="map-resizer" role="separator" aria-label="Resize Unicode blocks" data-i18n-aria-label="map.resizeBlocks" aria-orientation="vertical" aria-controls="map-sidebar" tabindex="0" aria-valuemin="150" aria-valuemax="450" aria-valuenow="240"></div>
+                            <div class="map-content">
+                                <h2 id="map-block-title"></h2>
+                                <div class="toolbar map-pager">
+                                    <md-text-button id="map-previous" data-i18n="map.previous">Previous</md-text-button>
+                                    <span id="map-page-label" class="supporting-text" role="status"></span>
+                                    <md-text-button id="map-next" data-i18n="map.next">Next</md-text-button>
+                                    <div id="map-page-jump" class="map-page-jump" hidden>
+                                        <md-outlined-text-field id="map-page" label="Page" data-i18n-label="map.page" type="number" min="1" step="1" value="1"></md-outlined-text-field>
+                                        <md-text-button id="map-go" data-i18n="map.go">Go</md-text-button>
+                                    </div>
+                                </div>
+                                <div id="map-selection" class="toolbar" hidden>
+                                    <span id="map-selected-codepoint"></span>
+                                    <md-text-button id="map-preview" data-i18n="common.visual">Visual</md-text-button>
+                                    <md-text-button id="map-diff" data-i18n="common.diff">Diff</md-text-button>
+                                </div>
+                                <div id="map-grid" class="map-grid" aria-label="Mapped characters" data-i18n-aria-label="map.gridLabel"></div>
+                            </div>
+                        </div>
+                        <p class="supporting-text map-footnote" data-i18n="map.undefinedFootnote">Undefined Characters are mapped codepoints outside Unicode blocks. Previews use browser text rendering, not direct GID rendering.</p>
+                    </div>
+                </section>
