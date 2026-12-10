@@ -1,9 +1,6 @@
-import '@material/web/tabs/tabs.js';
-import '@material/web/tabs/primary-tab.js';
 import '@material/web/button/filled-button.js';
 import '@material/web/button/outlined-button.js';
 import '@material/web/button/text-button.js';
-import '@material/web/divider/divider.js';
 import '@material/web/textfield/outlined-text-field.js';
 import '@material/web/slider/slider.js';
 import '@material/web/select/outlined-select.js';
@@ -20,10 +17,10 @@ import { createFontFaces } from './font-faces.js';
 import { createFontMaps } from './font-maps.js';
 import { formatRoute, normalizeRoute, parseRoute } from './navigation.js';
 import { lookupGid } from './map-data.js';
+import { initShell } from './shell.js';
+import { initTheme } from './theme.js';
 
 const client = new DiffClient();
-const tabs = document.getElementById('tab-bar');
-const tabButtons = [...tabs.querySelectorAll('[data-tab]')];
 const tabPanels = [...document.querySelectorAll('[role="tabpanel"]')];
 const statusLabel = document.getElementById('app-status');
 const globalError = document.getElementById('global-error');
@@ -75,11 +72,11 @@ initDiffTab({
     onMap: mapCodepoint,
 });
 
-tabs.addEventListener('change', () => {
-    const tab = tabs.activeTab?.dataset.tab;
+const shell = initShell(tab => {
     if (!tab || tab === getState().activeTab) return;
     navigate(tab === 'map' ? map.location() : tab === 'visual' ? visual.location() : { tab });
 });
+const disposeTheme = initTheme();
 
 function restoreLocation() {
     const next = parseRoute(window.location.hash);
@@ -220,8 +217,7 @@ function render() {
     const state = getState();
     const fontsReady = state.fonts.old?.status === 'ready' && state.fonts.new?.status === 'ready';
 
-    const activeIndex = tabButtons.findIndex(tab => tab.dataset.tab === state.activeTab);
-    if (tabs.activeTabIndex !== activeIndex) tabs.activeTabIndex = activeIndex;
+    shell.setActiveTab(state.activeTab);
 
     for (const panel of tabPanels) {
         panel.hidden = panel.id !== `tab-${state.activeTab}`;
@@ -250,6 +246,8 @@ function render() {
 window.addEventListener('pagehide', event => {
     if (!event.persisted) {
         unsubscribe();
+        shell.dispose();
+        disposeTheme();
         client.onFatal = null;
         window.removeEventListener('popstate', restoreLocation);
         window.removeEventListener('hashchange', restoreLocation);
