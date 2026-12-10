@@ -29,7 +29,8 @@ pub(crate) fn unicode_mappings(font: &FontRef<'_>) -> Result<Vec<u32>, read_font
     for index in indices {
         let record = &records[index];
         let is_unicode = record.platform_id() == PlatformId::Unicode
-            || (record.platform_id() == PlatformId::Windows && matches!(record.encoding_id(), 1 | 10));
+            || (record.platform_id() == PlatformId::Windows
+                && matches!(record.encoding_id(), 1 | 10));
         if !is_unicode || !seen.insert(record.subtable_offset().to_u32()) {
             continue;
         }
@@ -90,8 +91,18 @@ mod tests {
 
     #[test]
     fn union_is_sorted_unique_and_excludes_invalid_mappings() {
-        let first = format12(&[(65, 65, 7), (66, 66, 7), (0xD800, 0xD800, 2), (0x1F600, 0x1F600, 9)]);
-        let preferred = format12(&[(65, 65, 3), (67, 67, 0), (68, 68, 100), (0x110000, 0x110000, 1)]);
+        let first = format12(&[
+            (65, 65, 7),
+            (66, 66, 7),
+            (0xD800, 0xD800, 2),
+            (0x1F600, 0x1F600, 9),
+        ]);
+        let preferred = format12(&[
+            (65, 65, 3),
+            (67, 67, 0),
+            (68, 68, 100),
+            (0x110000, 0x110000, 1),
+        ]);
         // Unicode platform 0, encoding 4, and Windows platform 3, encoding 10.
         let mut cmap = vec![0, 0, 0, 2, 0, 0, 0, 4];
         cmap.extend(20u32.to_be_bytes());
@@ -101,7 +112,10 @@ mod tests {
         cmap.extend(preferred);
         let maxp = [0, 0, 0x50, 0, 0, 10];
         let mut sfnt = vec![0, 1, 0, 0, 0, 2, 0, 32, 0, 1, 0, 0];
-        for (tag, offset, length) in [(b"cmap", 44u32, cmap.len() as u32), (b"maxp", 44 + cmap.len() as u32, maxp.len() as u32)] {
+        for (tag, offset, length) in [
+            (b"cmap", 44u32, cmap.len() as u32),
+            (b"maxp", 44 + cmap.len() as u32, maxp.len() as u32),
+        ] {
             sfnt.extend(tag);
             sfnt.extend(0u32.to_be_bytes());
             sfnt.extend(offset.to_be_bytes());

@@ -53,7 +53,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("\nTotal: {:.3}s", started.elapsed().as_secs_f32());
     println!("\nSummary:");
-    println!("  Modified (Renamed + Changed): {}", comparison.diff.modified.len());
+    println!(
+        "  Modified (Renamed + Changed): {}",
+        comparison.diff.modified.len()
+    );
     println!("  Changed (Same Name): {}", comparison.diff.changed.len());
     println!("  Renamed (Same Shape): {}", comparison.diff.renamed.len());
     println!("  Added: {}", comparison.diff.added.len());

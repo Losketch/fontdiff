@@ -13,20 +13,20 @@ name = "font-diff"
 path = "src/rust/main.rs"
 
 [dependencies]
-read-fonts = "0.41"
-skrifa = "0.44"
-font-types = "0.12.1"
-base64 = "0.22"
-rayon = { version = "1.8", optional = true }
-clap = { version = "4.0", features = ["derive"], optional = true }
+read-fonts = "0.47"
+skrifa = "0.50"
+font-types = "0.12.7"
+base64 = "0.23"
+rayon = { version = "1.12", optional = true }
+clap = { version = "4.6", features = ["derive"], optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-rayon = "1.8"
+rayon = "1.12"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 console_error_panic_hook = "0.1.7"
 web-sys = { version = "0.3", features = ["console"] }
-wasm-bindgen = "0.2.108"
+wasm-bindgen = "0.2.130"
 js-sys = "0.3"
 
 [profile.release]
@@ -40,4 +40,8 @@ default = ["clap"]
 wasm = []
 
 [package.metadata.wasm-pack.profile.release]
-wasm-opt = false
+wasm-opt = [
+    "-O3",
+    "--enable-bulk-memory",
+    "--enable-nontrapping-float-to-int",
+]

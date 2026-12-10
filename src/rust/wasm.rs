@@ -43,7 +43,10 @@ pub fn compare_fonts_wasm(old_data: &[u8], new_data: &[u8]) -> Result<JsValue, J
     }
     for change in changes {
         let row = change_object(&comparison.old, &comparison.new, &change)?;
-        let (_, rows) = arrays.iter().find(|(kind, _)| *kind == change.kind).unwrap();
+        let (_, rows) = arrays
+            .iter()
+            .find(|(kind, _)| *kind == change.kind)
+            .unwrap();
         rows.push(row.as_ref());
     }
     let result = Object::new();
@@ -61,14 +64,18 @@ fn set(object: &Object, key: &str, value: &JsValue) -> Result<(), JsValue> {
     }
 }
 
-fn change_object(
-    old: &FontInfo,
-    new: &FontInfo,
-    change: &GlyphChange,
-) -> Result<Object, JsValue> {
+fn change_object(old: &FontInfo, new: &FontInfo, change: &GlyphChange) -> Result<Object, JsValue> {
     let row = Object::new();
-    set(&row, "old", &glyph_object(old, change.old, change.matched_unicode)?)?;
-    set(&row, "new", &glyph_object(new, change.new, change.matched_unicode)?)?;
+    set(
+        &row,
+        "old",
+        &glyph_object(old, change.old, change.matched_unicode)?,
+    )?;
+    set(
+        &row,
+        "new",
+        &glyph_object(new, change.new, change.matched_unicode)?,
+    )?;
     Ok(row)
 }
 
@@ -93,8 +100,8 @@ fn glyph_object(
 #[wasm_bindgen]
 pub fn font_map_wasm(data: &[u8]) -> Result<js_sys::Uint32Array, JsValue> {
     console_error_panic_hook::set_once();
-    let font = skrifa::font::FontRef::new(data)
-        .map_err(|error| JsValue::from_str(&error.to_string()))?;
+    let font =
+        skrifa::font::FontRef::new(data).map_err(|error| JsValue::from_str(&error.to_string()))?;
     let pairs = crate::font_map::unicode_mappings(&font)
         .map_err(|error| JsValue::from_str(&error.to_string()))?;
     Ok(js_sys::Uint32Array::from(pairs.as_slice()))

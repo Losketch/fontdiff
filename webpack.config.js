@@ -1,10 +1,10 @@
 const path = require('path');
 const fs = require('node:fs');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
+const TerserPlugin = require('terser-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const WebpackBar = require('webpackbar');
 const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
-const CopyWebpackPlugin = require('copy-webpack-plugin');
 
 module.exports = {
   entry: './src/web/index.js',
@@ -61,18 +61,25 @@ module.exports = {
         removeAttributeQuotes: true
       }
     }),
-    new CopyWebpackPlugin({
-      patterns: [
-        { 
-          from: 'pkg', 
-          to: 'pkg',
-          noErrorOnMissing: true
-        }
-      ]
-    }),
   ],
   optimization: {
-    minimize: true,
+    minimizer: [new TerserPlugin(), new CssMinimizerPlugin()],
+    runtimeChunk: 'single',
+    splitChunks: {
+        chunks: 'initial',
+        cacheGroups: {
+            vendors: {
+                test: /[\\/]node_modules[\\/]/,
+                name: 'vendors',
+                priority: 10,
+            },
+        },
+    },
+  },
+  performance: {
+      hints: 'warning',
+      maxAssetSize: 512 * 1024,
+      maxEntrypointSize: 384 * 1024,
   },
   devServer: {
     static: './dist',

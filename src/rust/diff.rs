@@ -214,8 +214,14 @@ mod tests {
     fn font(names: &[(u32, &str)], mappings: &[(char, u32)]) -> FontInfo {
         let mut font = FontInfo {
             glyph_ids: names.iter().map(|(gid, _)| GlyphId::new(*gid)).collect(),
-            name_to_id: names.iter().map(|(gid, name)| ((*name).to_owned(), GlyphId::new(*gid))).collect(),
-            id_to_name: names.iter().map(|(gid, name)| (GlyphId::new(*gid), (*name).to_owned())).collect(),
+            name_to_id: names
+                .iter()
+                .map(|(gid, name)| ((*name).to_owned(), GlyphId::new(*gid)))
+                .collect(),
+            id_to_name: names
+                .iter()
+                .map(|(gid, name)| (GlyphId::new(*gid), (*name).to_owned()))
+                .collect(),
             unicode_to_id: HashMap::new(),
             id_to_unicode: HashMap::new(),
             hashes: HashMap::new(),
@@ -223,15 +229,24 @@ mod tests {
         for &(ch, gid) in mappings {
             let gid = GlyphId::new(gid);
             font.unicode_to_id.insert(ch, gid);
-            font.id_to_unicode.entry(gid).and_modify(|value| *value = (*value).min(ch)).or_insert(ch);
+            font.id_to_unicode
+                .entry(gid)
+                .and_modify(|value| *value = (*value).min(ch))
+                .or_insert(ch);
         }
         font
     }
 
     #[test]
     fn retains_actual_pairs_and_deduplicates_unicode_aliases() {
-        let a = font(&[(1, "A"), (2, "unencoded"), (3, "removed")], &[('A', 1), ('B', 1)]);
-        let b = font(&[(8, "A.alt"), (9, "unencoded"), (10, "added")], &[('A', 8), ('B', 8)]);
+        let a = font(
+            &[(1, "A"), (2, "unencoded"), (3, "removed")],
+            &[('A', 1), ('B', 1)],
+        );
+        let b = font(
+            &[(8, "A.alt"), (9, "unencoded"), (10, "added")],
+            &[('A', 8), ('B', 8)],
+        );
         let changes = diff_glyphs(&a, &b);
         assert_eq!(changes.len(), 4);
         assert_eq!(changes[0].kind, ChangeKind::Modified);
@@ -241,7 +256,10 @@ mod tests {
         assert_eq!(changes[1].kind, ChangeKind::Changed);
         assert_eq!(changes[1].matched_unicode, None);
         let summary = summarize_changes(&a, &b, &changes);
-        assert_eq!(summary.modified, vec![(String::from("A"), String::from("A.alt"))]);
+        assert_eq!(
+            summary.modified,
+            vec![(String::from("A"), String::from("A.alt"))]
+        );
         assert_eq!(summary.changed, vec!["unencoded"]);
         assert_eq!(summary.added, vec!["added"]);
         assert_eq!(summary.removed, vec!["removed"]);
@@ -252,10 +270,26 @@ mod tests {
         let a = font(&[(1, "z"), (2, "a")], &[]);
         let b = font(&[(3, "Z"), (4, "A")], &[]);
         let changes = [
-            GlyphChange { kind: ChangeKind::Renamed, old: Some(GlyphId::new(1)), new: Some(GlyphId::new(3)), matched_unicode: None },
-            GlyphChange { kind: ChangeKind::Renamed, old: Some(GlyphId::new(2)), new: Some(GlyphId::new(4)), matched_unicode: None },
+            GlyphChange {
+                kind: ChangeKind::Renamed,
+                old: Some(GlyphId::new(1)),
+                new: Some(GlyphId::new(3)),
+                matched_unicode: None,
+            },
+            GlyphChange {
+                kind: ChangeKind::Renamed,
+                old: Some(GlyphId::new(2)),
+                new: Some(GlyphId::new(4)),
+                matched_unicode: None,
+            },
         ];
         let summary = summarize_changes(&a, &b, &changes);
-        assert_eq!(summary.renamed, vec![(String::from("a"), String::from("A")), (String::from("z"), String::from("Z"))]);
+        assert_eq!(
+            summary.renamed,
+            vec![
+                (String::from("a"), String::from("A")),
+                (String::from("z"), String::from("Z"))
+            ]
+        );
     }
 }

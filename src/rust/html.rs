@@ -176,7 +176,9 @@ fn row(
         let _ = write!(html, "<br>&#8594;<br><strong>{}</strong>", escape(new_name));
     }
     let Some(ch) = ch else {
-        html.push_str("<br>No Unicode mapping</div><div class='glyph no-unicode'>No preview</div></div>\n");
+        html.push_str(
+            "<br>No Unicode mapping</div><div class='glyph no-unicode'>No preview</div></div>\n",
+        );
         return;
     };
     let _ = write!(html, "<br>U+{:04X}</div><div class='glyph'>", ch as u32);
@@ -209,5 +211,4 @@ mod tests {
     fn escapes_report_text() {
         assert_eq!(escape("<&\"'>"), "&lt;&amp;&quot;&#39;&gt;");
     }
-
 }

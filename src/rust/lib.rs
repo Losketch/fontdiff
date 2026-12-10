@@ -1,11 +1,11 @@
 mod diff;
 mod font;
+#[cfg(any(target_arch = "wasm32", test))]
+mod font_map;
 mod hash;
 mod html;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
-#[cfg(any(target_arch = "wasm32", test))]
-mod font_map;
 
 pub use diff::diff_fonts;
 pub use font::{glyph_to_char, init_font_info, FontInfo};
