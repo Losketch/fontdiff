@@ -6,6 +6,7 @@ import '@material/web/slider/slider.js';
 import '@material/web/select/outlined-select.js';
 import '@material/web/select/select-option.js';
 import '@material/web/progress/linear-progress.js';
+import './preferences/theme.css';
 import './styles.css';
 import './pages/load/styles.css';
 import './pages/diff/styles.css';

@@ -8,19 +8,19 @@
 .map-sidebar { min-width: 0; max-height: 70vh; overflow: auto; padding: 4px 8px 4px 0; }
 #map-blocks { display: grid; gap: 2px; }
 #map-blocks md-text-button { width: 100%; justify-content: start; text-align: start; }
-#map-blocks [aria-current] { background: var(--md-sys-color-secondary-container, #e8def8); border-radius: 20px; }
-.map-resizer { cursor: col-resize; touch-action: none; border-inline-start: 1px solid var(--md-sys-color-outline-variant, #cac4d0); }
-.map-resizer:focus-visible { outline: 2px solid var(--md-sys-color-primary, #6750a4); }
+#map-blocks [aria-current] { background: var(--md-sys-color-secondary-container); border-radius: 20px; }
+.map-resizer { cursor: col-resize; touch-action: none; border-inline-start: 1px solid var(--md-sys-color-outline-variant); }
+.map-resizer:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
 .map-content { min-width: 0; padding-inline-start: 8px; }
 .map-pager { margin-bottom: 8px; }
 .map-page-jump { display: flex; align-items: center; gap: 4px; }
 .map-page-jump md-outlined-text-field { width: 88px; }
 #map-selection { margin-bottom: 8px; }
 .map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; max-height: 65vh; overflow: auto; padding: 2px; }
-.map-glyph { display: grid; min-width: 0; place-items: center; gap: 4px; padding: 8px 2px; border: 1px solid var(--md-sys-color-outline-variant, #cac4d0); border-radius: 4px; background: transparent; color: inherit; font: 11px/1.3 system-ui, sans-serif; cursor: pointer; }
+.map-glyph { display: grid; min-width: 0; place-items: center; gap: 4px; padding: 8px 2px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 4px; background: transparent; color: inherit; font: 11px/1.3 system-ui, sans-serif; cursor: pointer; }
 .map-glyph-preview { display: block; width: 100%; height: 52px; line-height: 52px; font-size: 32px; text-align: center; overflow: hidden; }
-.map-glyph[aria-pressed="true"] { background: var(--md-sys-color-primary-container, #eaddff); border-color: var(--md-sys-color-primary, #6750a4); }
-.map-glyph:focus-visible { outline: 2px solid var(--md-sys-color-primary, #6750a4); }
+.map-glyph[aria-pressed="true"] { background: var(--md-sys-color-primary-container); border-color: var(--md-sys-color-primary); }
+.map-glyph:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
 @media (max-width: 640px) {
     .map-browser { grid-template-columns: minmax(0, 1fr); }
     .map-sidebar { max-height: 220px; }

@@ -4,12 +4,12 @@
     gap: 16px;
     padding: 16px;
     margin-bottom: 12px;
-    border: 1px dashed var(--md-sys-color-outline, #79747e);
+    border: 1px dashed var(--md-sys-color-outline);
     border-radius: var(--md-sys-shape-corner-medium, 12px);
 }
 .font-slot.is-dragging {
-    border-color: var(--md-sys-color-primary, #6750a4);
-    background: var(--md-sys-color-primary-container, #eaddff);
+    border-color: var(--md-sys-color-primary);
+    background: var(--md-sys-color-primary-container);
 }
 .font-details { flex: 1; min-width: 0; }
 .font-details h2 { margin: 0 0 8px; font-size: 16px; font-weight: 500; }
@@ -47,7 +47,7 @@
 .font-slot.is-dragging {
     border: 1px dashed var(--md-sys-color-primary);
     background: var(--md-sys-color-primary-container);
-    box-shadow: 0 0 0 3px rgb(103 80 164 / 12%);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
 }
 .font-slot-heading { display: flex; align-items: center; gap: 9px; }
 .font-slot-index {
@@ -70,7 +70,7 @@
 .font-details h2 { margin: 0 0 6px; color: var(--md-sys-color-on-surface); font-size: 16px; font-weight: 600; }
 .font-details [data-role="file-name"] { color: var(--md-sys-color-on-surface); font-size: 14px; font-weight: 500; }
 .font-details [data-role="file-details"] { margin-top: 4px; font-size: 12px; }
-.font-details [data-role="file-error"] { margin-top: 6px; color: #b3261e; font-size: 12px; }
+.font-details [data-role="file-error"] { margin-top: 6px; color: var(--md-sys-color-error); font-size: 12px; }
 .font-slot-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; max-width: 100%; margin-top: auto; }
 .font-slot md-outlined-button { flex-shrink: 0; }
 .load-hint { margin: 0; font-size: 12px; }

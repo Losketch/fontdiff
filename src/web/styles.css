@@ -1,10 +1,9 @@
 :root {
-    color-scheme: light;
     --md-ref-typeface-brand: system-ui, sans-serif;
     --md-ref-typeface-plain: system-ui, sans-serif;
     font-family: var(--md-ref-typeface-plain);
-    color: var(--md-sys-color-on-surface, #1d1b20);
-    background: var(--md-sys-color-surface, #fef7ff);
+    color: var(--md-sys-color-on-surface);
+    background: var(--md-sys-color-surface);
 }
 
 * { box-sizing: border-box; }
@@ -13,7 +12,7 @@
 
 body { margin: 0; min-height: 100vh; }
 
-.app-header { background: var(--md-sys-color-surface, #fef7ff); }
+.app-header { background: var(--md-sys-color-surface); }
 
 .app-title {
     display: flex;
@@ -27,7 +26,7 @@ body { margin: 0; min-height: 100vh; }
 .app-title h1 { margin: 0; font-size: 22px; font-weight: 400; }
 
 #app-status, .supporting-text {
-    color: var(--md-sys-color-on-surface-variant, #49454f);
+    color: var(--md-sys-color-on-surface-variant);
     font-size: 14px;
 }
 
@@ -58,8 +57,8 @@ md-tabs { width: 100%; }
     margin-bottom: 16px;
     padding: 12px;
     border-radius: var(--md-sys-shape-corner-small, 8px);
-    color: var(--md-sys-color-on-error-container, #410e0b);
-    background: var(--md-sys-color-error-container, #f9dedc);
+    color: var(--md-sys-color-on-error-container);
+    background: var(--md-sys-color-error-container);
 }
 
 @media (max-width: 480px) {
@@ -67,25 +66,6 @@ md-tabs { width: 100%; }
 }
 
 :root {
-    color-scheme: light;
-    --md-sys-color-primary: #6750a4;
-    --md-sys-color-on-primary: #ffffff;
-    --md-sys-color-primary-container: #eaddff;
-    --md-sys-color-on-primary-container: #21005d;
-    --md-sys-color-secondary: #625b71;
-    --md-sys-color-on-secondary: #ffffff;
-    --md-sys-color-secondary-container: #e8def8;
-    --md-sys-color-on-secondary-container: #1d192b;
-    --md-sys-color-surface: #f7f2fa;
-    --md-sys-color-surface-container-low: #f1ecf4;
-    --md-sys-color-surface-container: #ece6f0;
-    --md-sys-color-surface-container-high: #e6e0e9;
-    --md-sys-color-on-surface: #1d1b20;
-    --md-sys-color-on-surface-variant: #49454f;
-    --md-sys-color-outline: #79747e;
-    --md-sys-color-outline-variant: #cac4d0;
-    --md-sys-color-error-container: #f9dedc;
-    --md-sys-color-on-error-container: #410e0b;
     --app-sidebar-width: 220px;
     --app-sidebar-rail-width: 58px;
     --app-topbar-height: 48px;
@@ -93,54 +73,6 @@ md-tabs { width: 100%; }
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     background: var(--md-sys-color-surface);
     color: var(--md-sys-color-on-surface);
-}
-
-:root[data-theme="light"] { color-scheme: light; }
-
-:root[data-theme="dark"] {
-    color-scheme: dark;
-    --md-sys-color-primary: #d0bcff;
-    --md-sys-color-on-primary: #381e72;
-    --md-sys-color-primary-container: #4f378b;
-    --md-sys-color-on-primary-container: #eaddff;
-    --md-sys-color-secondary: #ccc2dc;
-    --md-sys-color-on-secondary: #332d41;
-    --md-sys-color-secondary-container: #4a4458;
-    --md-sys-color-on-secondary-container: #e8def8;
-    --md-sys-color-surface: #141218;
-    --md-sys-color-surface-container-low: #1d1a22;
-    --md-sys-color-surface-container: #211f26;
-    --md-sys-color-surface-container-high: #2b2930;
-    --md-sys-color-on-surface: #e6e0e9;
-    --md-sys-color-on-surface-variant: #cac4d0;
-    --md-sys-color-outline: #938f99;
-    --md-sys-color-outline-variant: #49454f;
-    --md-sys-color-error-container: #8c1d18;
-    --md-sys-color-on-error-container: #f9dedc;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]):not([data-theme="dark"]) {
-        color-scheme: dark;
-        --md-sys-color-primary: #d0bcff;
-        --md-sys-color-on-primary: #381e72;
-        --md-sys-color-primary-container: #4f378b;
-        --md-sys-color-on-primary-container: #eaddff;
-        --md-sys-color-secondary: #ccc2dc;
-        --md-sys-color-on-secondary: #332d41;
-        --md-sys-color-secondary-container: #4a4458;
-        --md-sys-color-on-secondary-container: #e8def8;
-        --md-sys-color-surface: #141218;
-        --md-sys-color-surface-container-low: #1d1a22;
-        --md-sys-color-surface-container: #211f26;
-        --md-sys-color-surface-container-high: #2b2930;
-        --md-sys-color-on-surface: #e6e0e9;
-        --md-sys-color-on-surface-variant: #cac4d0;
-        --md-sys-color-outline: #938f99;
-        --md-sys-color-outline-variant: #49454f;
-        --md-sys-color-error-container: #8c1d18;
-        --md-sys-color-on-error-container: #f9dedc;
-    }
 }
 
 html, body { min-height: 100%; background: var(--md-sys-color-surface); }

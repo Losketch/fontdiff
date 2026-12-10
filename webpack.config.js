@@ -77,7 +77,6 @@ module.exports = {
     },
   },
   performance: {
-      hints: 'warning',
       maxAssetSize: 512 * 1024,
       maxEntrypointSize: 384 * 1024,
   },

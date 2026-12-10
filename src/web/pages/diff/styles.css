@@ -3,28 +3,28 @@
     max-height: 260px;
     overflow: auto;
     padding: 12px;
-    background: var(--md-sys-color-surface-container, #f3edf7);
+    background: var(--md-sys-color-surface-container);
     border-radius: var(--md-sys-shape-corner-small, 8px);
     font: 12px/1.5 ui-monospace, monospace;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 #diff-results { margin-top: 24px; }
-#diff-results details { border-bottom: 1px solid var(--md-sys-color-outline-variant, #cac4d0); }
+#diff-results details { border-bottom: 1px solid var(--md-sys-color-outline-variant); }
 #diff-results summary { cursor: pointer; padding: 14px 0; font-weight: 500; }
-#diff-results summary:focus-visible { outline: 2px solid var(--md-sys-color-primary, #6750a4); outline-offset: 2px; }
+#diff-results summary:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
 .diff-category-content { padding: 0 0 12px; }
 .diff-table-scroll { overflow: auto; }
 .diff-table { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .diff-table th, .diff-table td { text-align: left; padding: 8px; overflow-wrap: anywhere; vertical-align: middle; }
 .diff-table th { font-weight: 500; }
 .diff-table th:last-child { width: 88px; }
-.diff-table tbody tr + tr { border-top: 1px solid var(--md-sys-color-outline-variant, #cac4d0); }
+.diff-table tbody tr + tr { border-top: 1px solid var(--md-sys-color-outline-variant); }
 .diff-pager { margin-top: 8px; }
 @media (max-width: 640px) {
     .diff-table { min-width: 360px; }
 }
-.diff-located { background: var(--md-sys-color-primary-container, #eaddff); }
+.diff-located { background: var(--md-sys-color-primary-container); }
 .diff-toolbar {
     justify-content: space-between;
     min-height: 68px;
