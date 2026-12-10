@@ -1,10 +1,11 @@
 import { CATEGORIES, locateDifference } from '../diff-location.js';
 import { formatCodepoint } from '../map-data.js';
+import { getLocale, t } from '../i18n.js';
 
 const PAGE_SIZE = 100;
 let displayedComparison;
 let onPreview, onMap;
-let categories = new Map(), lastLocation = null;
+let categories = new Map(), lastLocation = null, renderedLocale = null;
 
 export function initDiffTab({ onGenerate, onDownload, onOpen, onPreview: preview, onMap: map }) {
     onPreview = preview;
@@ -18,12 +19,12 @@ export function renderDiffTab({ canCompare, fontsReady, isRunning, comparison, p
     const loading = document.getElementById('loading');
     const progressPanel = document.getElementById('progress');
     document.getElementById('diff-hint').textContent = !fontsReady
-        ? 'Load two fonts to compare them.'
+        ? t('diff.loadTwo')
         : isRunning
-            ? 'Comparing fonts…'
+            ? t('diff.comparing')
             : comparison
-                ? 'Comparison complete.'
-                : canCompare ? '' : 'Comparison is unavailable.';
+                ? t('diff.complete')
+                : canCompare ? '' : t('diff.unavailable');
     document.getElementById('generate-diff-btn').disabled = !canCompare || isRunning;
     loading.hidden = !isRunning;
     progressPanel.hidden = !isRunning;
@@ -31,10 +32,12 @@ export function renderDiffTab({ canCompare, fontsReady, isRunning, comparison, p
     progressPanel.scrollTop = progressPanel.scrollHeight;
     document.getElementById('result-actions').hidden = !comparison;
 
-    if (displayedComparison === comparison) {
+    const locale = getLocale();
+    if (displayedComparison === comparison && renderedLocale === locale) {
         renderLocation(comparison, target);
         return;
     }
+    renderedLocale = locale;
     lastLocation = null;
     categories = new Map();
     displayedComparison = comparison;
@@ -48,13 +51,13 @@ export function renderDiffTab({ canCompare, fontsReady, isRunning, comparison, p
 
     const total = CATEGORIES.reduce((sum, [key]) => sum + comparison.changes[key].length, 0);
     const summary = document.createElement('p');
-    summary.textContent = total ? `${total.toLocaleString()} glyph differences` : 'No glyph differences found.';
+    summary.textContent = total ? t('diff.summary', { count: total.toLocaleString(locale) }) : t('diff.empty');
     summary.className = 'supporting-text';
     results.append(summary);
     let first = true;
     for (const [key, title] of CATEGORIES) {
         const rows = comparison.changes[key];
-        const category = createCategory(title, rows);
+        const category = createCategory(t(`diff.category.${key}`), rows);
         const { section } = category;
         categories.set(key, category);
         if (first && rows.length) {
@@ -74,32 +77,33 @@ function renderLocation(comparison, target) {
     for (const category of categories.values()) category.clearHighlight();
     label.hidden = !target;
     if (!target) return;
-    const name = `${formatCodepoint(target.cp)} · Font ${target.slot === 'old' ? 'A' : 'B'}`;
+    const fontName = t(target.slot === 'old' ? 'font.original.title' : 'font.new.title');
+    const name = `${formatCodepoint(target.cp)} · ${fontName}`;
     if (!comparison) {
-        const message = target.status === 'comparing' ? 'Comparing fonts…'
-            : target.status === 'failed' ? 'Font processing is unavailable.'
-            : target.status === 'missing-fonts' ? 'Load two fonts to locate this character.'
-            : 'Generate a comparison to locate this character.';
+        const message = target.status === 'comparing' ? t('diff.locating.comparing')
+            : target.status === 'failed' ? t('diff.locating.failed')
+            : target.status === 'missing-fonts' ? t('diff.locating.missing')
+            : t('diff.locating.idle');
         label.textContent = `${name}: ${message}`;
         return;
     }
     if (target.status !== 'ready') {
-        label.textContent = `${name}: ${target.status === 'failed' ? 'Unicode mapping unavailable.' : 'Reading Unicode mappings…'}`;
+        label.textContent = `${name}: ${target.status === 'failed' ? t('diff.locating.mappingFailed') : t('diff.locating.mapping')}`;
         return;
     }
     if (target.gid === null) {
-        label.textContent = `${name}: not mapped in this font.`;
+        label.textContent = `${name}: ${t('diff.locating.notMapped')}`;
         return;
     }
     const found = locateDifference(comparison, target.slot, target.gid);
-    label.textContent = `${name} · GID ${target.gid}: ${found ? 'difference located.' : 'no recorded glyph difference for this GID.'}`;
+    label.textContent = `${name} · GID ${target.gid}: ${found ? t('diff.locating.found') : t('diff.locating.notFound')}`;
     if (found) categories.get(found.key).openAt(found.index);
 }
 
 function createCategory(title, rows) {
     const section = document.createElement('details');
     const summary = document.createElement('summary');
-    summary.textContent = `${title} (${rows.length.toLocaleString()})`;
+    summary.textContent = `${title} (${rows.length.toLocaleString(getLocale())})`;
     const content = document.createElement('div');
     content.className = 'diff-category-content';
     section.append(summary, content);
@@ -108,13 +112,13 @@ function createCategory(title, rows) {
         content.replaceChildren();
         renderedPage = page;
         if (!rows.length) {
-            content.textContent = 'No differences in this category.';
+            content.textContent = t('diff.noCategory');
             return;
         }
         const table = document.createElement('table');
         table.className = 'diff-table';
         const head = table.createTHead().insertRow();
-        for (const label of ['Font A', 'Font B', 'Actions']) {
+        for (const label of [t('diff.table.original'), t('diff.table.new'), t('diff.table.actions')]) {
             const cell = document.createElement('th');
             cell.scope = 'col';
             cell.textContent = label;
@@ -134,8 +138,8 @@ function createCategory(title, rows) {
             const codepoint = previewCodepoint(change);
             if (codepoint !== null) {
                 const button = document.createElement('md-text-button');
-                button.textContent = 'Visual';
-                button.setAttribute('aria-label', `Compare ${formatCodepoint(codepoint)} in Visual`);
+                button.textContent = t('diff.visual');
+                button.setAttribute('aria-label', t('diff.compareAria', { codepoint: formatCodepoint(codepoint) }));
                 button.addEventListener('click', () => onPreview(change.old ? 'old' : 'new', codepoint));
                 action.append(button);
             }
@@ -149,10 +153,10 @@ function createCategory(title, rows) {
         pager.className = 'toolbar diff-pager';
         const label = document.createElement('span');
         label.className = 'supporting-text';
-        label.textContent = `${start + 1}–${end} of ${rows.length.toLocaleString()}`;
+        label.textContent = t('diff.pageRange', { start: (start + 1).toLocaleString(getLocale()), end: end.toLocaleString(getLocale()), total: rows.length.toLocaleString(getLocale()) });
         label.setAttribute('role', 'status');
-        const previous = pageButton('Previous', page === 0, -1);
-        const next = pageButton('Next', end === rows.length, 1);
+        const previous = pageButton(t('diff.previous'), page === 0, -1);
+        const next = pageButton(t('diff.next'), end === rows.length, 1);
         pager.append(previous, label, next);
         content.append(pager);
     }
@@ -204,12 +208,12 @@ function renderGlyph(cell, glyph, slot) {
     name.textContent = glyph.name;
     const meta = document.createElement('div');
     meta.className = 'supporting-text';
-    meta.textContent = `GID ${glyph.gid} · ${glyph.codepoint === null ? 'No Unicode mapping' : formatCodepoint(glyph.codepoint)}`;
+    meta.textContent = `GID ${glyph.gid} · ${glyph.codepoint === null ? t('diff.noUnicode') : formatCodepoint(glyph.codepoint)}`;
     cell.append(name, meta);
     if (glyph.codepoint !== null) {
         const button = document.createElement('md-text-button');
-        button.textContent = 'Map';
-        button.setAttribute('aria-label', `Locate ${formatCodepoint(glyph.codepoint)} in Font ${slot === 'old' ? 'A' : 'B'} map`);
+        button.textContent = t('diff.map');
+        button.setAttribute('aria-label', t('diff.locateAria', { codepoint: formatCodepoint(glyph.codepoint), font: t(slot === 'old' ? 'font.original.title' : 'font.new.title') }));
         button.addEventListener('click', () => onMap(slot, glyph.codepoint));
         cell.append(button);
     }

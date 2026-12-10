@@ -19,7 +19,9 @@ import { formatRoute, normalizeRoute, parseRoute } from './navigation.js';
 import { lookupGid } from './map-data.js';
 import { initShell } from './shell.js';
 import { initTheme } from './theme.js';
+import { initI18n, onLanguageChange, t } from './i18n.js';
 
+const disposeI18n = initI18n();
 const client = new DiffClient();
 const tabPanels = [...document.querySelectorAll('[role="tabpanel"]')];
 const statusLabel = document.getElementById('app-status');
@@ -77,6 +79,7 @@ const shell = initShell(tab => {
     navigate(tab === 'map' ? map.location() : tab === 'visual' ? visual.location() : { tab });
 });
 const disposeTheme = initTheme();
+const unsubscribeLanguage = onLanguageChange(render);
 
 function restoreLocation() {
     const next = parseRoute(window.location.hash);
@@ -91,13 +94,13 @@ client.ready.then(() => {
     if (!client.closed) updateState({ workerReady: true });
 }).catch(error => {
     console.error(error);
-    updateState({ workerReady: false, workerFailed: true, workerError: 'Initialization failed.' });
+    updateState({ workerReady: false, workerFailed: true, workerError: t('errors.initialization') });
 });
 
 client.onFatal = error => {
     console.error(error);
     comparisonRevision++;
-    updateState({ workerReady: false, workerFailed: true, workerError: 'Background processing is unavailable.' });
+    updateState({ workerReady: false, workerFailed: true, workerError: t('errors.background') });
 };
 
 function setFontError(slot, error) {
@@ -124,7 +127,7 @@ function clearFont(slot) {
 async function selectFont(slot, file) {
     if (!file) return;
     if (!/\.(ttf|otf)$/i.test(file.name)) {
-        setFontError(slot, 'Choose a TTF or OTF font file.');
+        setFontError(slot, t('font.error.type'));
         return;
     }
 
@@ -141,7 +144,7 @@ async function selectFont(slot, file) {
         const state = getState();
         updateState({
             fonts: { ...state.fonts, [slot]: null },
-            fontErrors: { ...state.fontErrors, [slot]: 'Unable to read the selected file.' },
+            fontErrors: { ...state.fontErrors, [slot]: t('font.error.read') },
         });
     }
 }
@@ -168,7 +171,7 @@ async function generateDiff() {
     } catch (error) {
         if (taskRevision === comparisonRevision) {
             console.error(error);
-            updateState({ error: 'Font comparison failed.' });
+            updateState({ error: t('errors.comparison') });
         }
     } finally {
         updateState({ isRunning: false });
@@ -193,7 +196,7 @@ function openReport() {
     if (!report) return;
     const url = URL.createObjectURL(new Blob([report], { type: 'text/html' }));
     const tab = window.open(url, '_blank');
-    if (!tab) updateState({ error: 'The report could not be opened. Check your browser popup settings.' });
+    if (!tab) updateState({ error: t('errors.reportPopup') });
     else tab.opener = null;
     window.setTimeout(() => URL.revokeObjectURL(url), tab ? 60_000 : 0);
 }
@@ -238,7 +241,7 @@ function render() {
     visual.render(state.fonts, state.activeTab === 'visual', state.workerReady);
     map.render(state.fonts, state.activeTab === 'map', state.workerReady, state.workerFailed);
 
-    statusLabel.textContent = state.workerFailed ? 'Unavailable' : state.workerReady ? '' : 'Initializing';
+    statusLabel.textContent = state.workerFailed ? t('app.status.unavailable') : state.workerReady ? '' : t('app.status.initializing');
     globalError.textContent = state.workerError || state.error || '';
     globalError.hidden = !globalError.textContent;
 }
@@ -246,8 +249,10 @@ function render() {
 window.addEventListener('pagehide', event => {
     if (!event.persisted) {
         unsubscribe();
+        unsubscribeLanguage();
         shell.dispose();
         disposeTheme();
+        disposeI18n();
         client.onFatal = null;
         window.removeEventListener('popstate', restoreLocation);
         window.removeEventListener('hashchange', restoreLocation);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeThemeMode, initTheme } from '../src/theme.js';
+import { normalizeLanguageMode, resolveLocale, t } from '../src/i18n.js';
 import { parseSidebarPreference, initShell } from '../src/shell.js';
 
 class FakeClassList {
@@ -147,8 +148,6 @@ test('workspace navigation updates the selected tab and persists sidebar state',
     const shell = new FakeElement();
     const nav = new FakeElement();
     const sidebarToggle = new FakeElement();
-    const mobileToggle = new FakeElement();
-    const backdrop = new FakeElement();
     const workspaceTitle = new FakeElement();
     const buttons = ['load', 'diff', 'visual', 'map', 'info'].map(tab => new FakeElement({ tab, label: tab.toUpperCase() }));
     nav.children = buttons;
@@ -156,8 +155,6 @@ test('workspace navigation updates the selected tab and persists sidebar state',
         'app-shell': shell,
         'tab-bar': nav,
         'sidebar-toggle': sidebarToggle,
-        'mobile-nav-toggle': mobileToggle,
-        'sidebar-backdrop': backdrop,
         'workspace-title': workspaceTitle,
     };
     const values = new Map();
@@ -173,32 +170,41 @@ test('workspace navigation updates the selected tab and persists sidebar state',
         controller.setActiveTab('map');
         assert.equal(buttons[3].getAttribute('aria-selected'), 'true');
         assert.equal(buttons[3].tabIndex, 0);
-        assert.equal(workspaceTitle.textContent, 'MAP');
-        assert.equal(document.title, 'MAP · FontDiff');
+        assert.equal(workspaceTitle.textContent, 'Map');
+        assert.equal(document.title, 'Map · FontDiff');
 
         sidebarToggle.emit('click');
         assert.equal(shell.classList.contains('sidebar-collapsed'), true);
         assert.equal(values.get('fontdiff-sidebar-collapsed'), 'true');
 
-        mobileToggle.emit('click');
-        assert.equal(shell.classList.contains('mobile-nav-open'), true);
-        assert.equal(backdrop.hidden, false);
         nav.emit('click', { target: buttons[1] });
         assert.deepEqual(navigations, ['diff']);
-        assert.equal(shell.classList.contains('mobile-nav-open'), false);
-        assert.equal(backdrop.hidden, true);
 
         nav.emit('keydown', { target: buttons[1], key: 'ArrowDown', preventDefault() { this.prevented = true; } });
         assert.deepEqual(navigations, ['diff', 'visual']);
         assert.equal(buttons[2].focused, true);
 
-        mobileToggle.emit('click');
-        win.emit('keydown', { key: 'Escape' });
-        assert.equal(shell.classList.contains('mobile-nav-open'), false);
-        assert.equal(mobileToggle.focused, true);
-
         controller.dispose();
-        assert.equal(win.listeners.get('keydown').length, 0);
+        assert.equal(nav.listeners.get('keydown').length, 0);
         assert.equal(win.listeners.get('resize').length, 0);
     });
+});
+
+
+test('language mode resolves system preference and validates explicit modes', () => {
+    assert.equal(normalizeLanguageMode('system'), 'system');
+    assert.equal(normalizeLanguageMode('en'), 'en');
+    assert.equal(normalizeLanguageMode('zh-CN'), 'zh-CN');
+    assert.equal(normalizeLanguageMode('unknown'), 'system');
+    assert.equal(resolveLocale('system', 'zh-CN'), 'zh-CN');
+    assert.equal(resolveLocale('system', 'zh-TW'), 'zh-CN');
+    assert.equal(resolveLocale('system', 'ja-JP'), 'en');
+    assert.equal(resolveLocale('en', 'zh-CN'), 'en');
+    assert.equal(resolveLocale('zh-CN', 'en-US'), 'zh-CN');
+});
+
+test('translation lookup falls back to English and interpolates values', () => {
+    assert.equal(t('nav.load'), 'Load');
+    assert.equal(t('diff.summary', { count: '12' }), '12 glyph differences');
+    assert.equal(t('missing.translation.key'), 'missing.translation.key');
 });

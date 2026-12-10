@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 const SIDEBAR_STORAGE_KEY = 'fontdiff-sidebar-collapsed';
 
 export function parseSidebarPreference(value) {
@@ -8,11 +10,8 @@ export function initShell(onNavigate) {
     const shell = document.getElementById('app-shell');
     const nav = document.getElementById('tab-bar');
     const sidebarToggle = document.getElementById('sidebar-toggle');
-    const mobileToggle = document.getElementById('mobile-nav-toggle');
-    const backdrop = document.getElementById('sidebar-backdrop');
     const workspaceTitle = document.getElementById('workspace-title');
     const buttons = [...nav.querySelectorAll('[data-tab]')];
-    let mobileOpen = false;
 
     let collapsed = false;
     try {
@@ -25,7 +24,7 @@ export function initShell(onNavigate) {
         collapsed = Boolean(value);
         shell.classList.toggle('sidebar-collapsed', collapsed);
         sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
-        const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+        const label = t(collapsed ? 'nav.sidebar.expand' : 'nav.sidebar.collapse');
         sidebarToggle.setAttribute('aria-label', label);
         sidebarToggle.title = label;
         try {
@@ -35,46 +34,27 @@ export function initShell(onNavigate) {
         }
     }
 
-    function closeMobileNavigation(restoreFocus = false) {
-        if (!mobileOpen) return;
-        mobileOpen = false;
-        shell.classList.remove('mobile-nav-open');
-        backdrop.hidden = true;
-        mobileToggle.setAttribute('aria-expanded', 'false');
-        mobileToggle.setAttribute('aria-label', 'Open navigation');
-        if (restoreFocus) mobileToggle.focus();
-    }
-
-    function openMobileNavigation() {
-        mobileOpen = true;
-        shell.classList.add('mobile-nav-open');
-        backdrop.hidden = false;
-        mobileToggle.setAttribute('aria-expanded', 'true');
-        mobileToggle.setAttribute('aria-label', 'Close navigation');
-        buttons.find(button => button.getAttribute('aria-selected') === 'true')?.focus();
+    function updateOrientation() {
+        nav.setAttribute('aria-orientation', window.innerWidth <= 760 ? 'horizontal' : 'vertical');
     }
 
     function handleNavigation(event) {
         const button = event.target.closest('[data-tab]');
         if (!button || !nav.contains(button)) return;
-        const tab = button.dataset.tab;
-        if (tab) onNavigate(tab);
-        closeMobileNavigation();
+        if (button.dataset.tab) onNavigate(button.dataset.tab);
     }
 
     function handleKeyboard(event) {
         const current = event.target.closest?.('[data-tab]');
         if (!current || !nav.contains(current)) return;
         const index = buttons.indexOf(current);
+        const mobile = window.innerWidth <= 760;
         let nextIndex = index;
-        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') nextIndex = (index + 1) % buttons.length;
-        else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') nextIndex = (index - 1 + buttons.length) % buttons.length;
+        if (event.key === (mobile ? 'ArrowRight' : 'ArrowDown')) nextIndex = (index + 1) % buttons.length;
+        else if (event.key === (mobile ? 'ArrowLeft' : 'ArrowUp')) nextIndex = (index - 1 + buttons.length) % buttons.length;
         else if (event.key === 'Home') nextIndex = 0;
         else if (event.key === 'End') nextIndex = buttons.length - 1;
-        else if (event.key === 'Escape') {
-            closeMobileNavigation(true);
-            return;
-        } else return;
+        else return;
         event.preventDefault();
         const next = buttons[nextIndex];
         next.focus();
@@ -88,42 +68,30 @@ export function initShell(onNavigate) {
             button.classList.toggle('is-active', selected);
             button.setAttribute('aria-selected', String(selected));
             button.tabIndex = selected ? 0 : -1;
+            const label = t(`nav.${button.dataset.tab}`);
+            button.setAttribute('aria-label', label);
+            button.title = label;
         }
-        const label = active?.querySelector('.nav-label')?.textContent?.trim() || 'FontDiff';
+        const label = active ? t(`nav.${active.dataset.tab}`) : 'FontDiff';
         workspaceTitle.textContent = label;
         document.title = `${label} · FontDiff`;
     }
 
     const handleSidebarToggle = () => setCollapsed(!collapsed);
-    const handleMobileToggle = () => mobileOpen ? closeMobileNavigation() : openMobileNavigation();
-    const handleBackdropClick = () => closeMobileNavigation();
-    const handleWindowKeydown = event => {
-        if (event.key === 'Escape') closeMobileNavigation(true);
-    };
-    const handleResize = () => {
-        if (window.innerWidth > 760) closeMobileNavigation();
-    };
-
     setCollapsed(collapsed);
+    updateOrientation();
     sidebarToggle.addEventListener('click', handleSidebarToggle);
-    mobileToggle.addEventListener('click', handleMobileToggle);
-    backdrop.addEventListener('click', handleBackdropClick);
+    window.addEventListener('resize', updateOrientation);
     nav.addEventListener('click', handleNavigation);
     nav.addEventListener('keydown', handleKeyboard);
-    window.addEventListener('keydown', handleWindowKeydown);
-    window.addEventListener('resize', handleResize);
 
     return {
         setActiveTab,
         dispose() {
             sidebarToggle.removeEventListener('click', handleSidebarToggle);
-            mobileToggle.removeEventListener('click', handleMobileToggle);
-            backdrop.removeEventListener('click', handleBackdropClick);
+            window.removeEventListener('resize', updateOrientation);
             nav.removeEventListener('click', handleNavigation);
             nav.removeEventListener('keydown', handleKeyboard);
-            window.removeEventListener('keydown', handleWindowKeydown);
-            window.removeEventListener('resize', handleResize);
-            closeMobileNavigation();
         },
     };
 }

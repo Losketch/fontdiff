@@ -1,5 +1,6 @@
 import { rasterizeText, paintComparison } from '../visual-renderer.js';
 import { singleCodepoint } from '../navigation.js';
+import { getLocale, t } from '../i18n.js';
 
 const SLOTS = ['old', 'new'];
 
@@ -31,7 +32,7 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
         diffButton.disabled = !processingAvailable || !SLOTS.every(slot => fonts?.[slot]?.status === 'ready');
     }
     let active = false, fonts = null, frame = 0;
-    let raster = null, rasterKey = null, paintedMode = null;
+    let raster = null, rasterKey = null, paintedMode = null, renderedLocale = getLocale();
 
     function clearPreview() {
         raster = null;
@@ -48,7 +49,7 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
         const ready = SLOTS.every(slot => fonts?.[slot]?.status === 'ready');
         workspace.hidden = !ready;
         if (!ready) {
-            status.textContent = 'Load two fonts to compare them.';
+            status.textContent = t('visual.loadTwo');
             clearPreview();
             return;
         }
@@ -56,12 +57,12 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
             faces.load(slot, fonts[slot].bytes);
         }
         if (SLOTS.some(slot => faces.get(slot).status === 'failed')) {
-            status.textContent = 'Unable to load a font for preview.';
+            status.textContent = t('visual.fontLoadError');
             clearPreview();
             return;
         }
         if (!SLOTS.every(slot => faces.get(slot).status === 'ready')) {
-            status.textContent = 'Loading fonts…';
+            status.textContent = t('visual.loading');
             clearPreview();
             return;
         }
@@ -81,10 +82,10 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
         const px = Number(size.value) || 48;
         const value = text.value ?? '';
         const view = mode.value || 'overlay';
-        document.getElementById('visual-size-value').textContent = `${px} px`;
+        document.getElementById('visual-size-value').textContent = t('visual.sizePx', { size: px });
         if (!value.length) {
             clearPreview();
-            status.textContent = 'Enter text to compare.';
+            status.textContent = t('visual.enterText');
             return;
         }
         const key = JSON.stringify([value, px, ...SLOTS.map(slot => faces.get(slot).family)]);
@@ -95,8 +96,12 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
                 paintedMode = null;
                 const { union, shared, oldOnly, newOnly, changed, coverageDelta, coverageUnion } = raster.stats;
                 stats.textContent = union
-                    ? `Different pixels: ${changed.toLocaleString()} / ${union.toLocaleString()} (${(changed / union * 100).toFixed(2)}%) · Alpha coverage difference: ${(coverageDelta / coverageUnion * 100).toFixed(2)}% · A only: ${oldOnly.toLocaleString()} · B only: ${newOnly.toLocaleString()} · Shared: ${shared.toLocaleString()}`
-                    : 'No visible pixels in the sample.';
+                    ? t('visual.stats', {
+                        changed: changed.toLocaleString(getLocale()), union: union.toLocaleString(getLocale()),
+                        percent: (changed / union * 100).toFixed(2), coverage: (coverageDelta / coverageUnion * 100).toFixed(2),
+                        originalOnly: oldOnly.toLocaleString(getLocale()), newOnly: newOnly.toLocaleString(getLocale()), shared: shared.toLocaleString(getLocale()),
+                    })
+                    : t('visual.noPixels');
             }
             if (paintedMode !== view) {
                 paintComparison(canvas, raster, view);
@@ -106,7 +111,7 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
             status.textContent = '';
         } catch (error) {
             clearPreview();
-            status.textContent = error instanceof RangeError ? error.message : 'Unable to render the preview.';
+            status.textContent = error instanceof RangeError ? error.message : t('visual.unableRender');
             if (!(error instanceof RangeError)) console.error(error);
         }
     }
@@ -128,7 +133,7 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
         if (cp !== undefined && !diffButton.disabled) onDiff(slot, cp);
     });
     size.addEventListener('input', () => {
-        document.getElementById('visual-size-value').textContent = `${size.value} px`;
+        document.getElementById('visual-size-value').textContent = t('visual.sizePx', { size: size.value });
         schedule();
     });
     mode.addEventListener('change', schedule);
@@ -136,6 +141,10 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
     return {
         render(nextFonts, visible, available) {
             processingAvailable = available;
+            if (renderedLocale !== getLocale()) {
+                renderedLocale = getLocale();
+                rasterKey = null;
+            }
             if (SLOTS.some(slot => fonts?.[slot]?.bytes !== nextFonts[slot]?.bytes)) clearPreview();
             fonts = nextFonts;
             active = visible;

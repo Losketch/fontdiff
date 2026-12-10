@@ -1,3 +1,5 @@
+import { onLanguageChange, t } from './i18n.js';
+
 const THEME_STORAGE_KEY = 'fontdiff-theme-mode';
 const MODES = ['system', 'light', 'dark'];
 const ICONS = {
@@ -26,8 +28,9 @@ export function initTheme() {
     function render() {
         root.dataset.theme = mode;
         button.innerHTML = ICONS[mode];
-        button.setAttribute('aria-label', `Choose color theme. Current: ${mode}.`);
-        button.title = `Color theme: ${mode}`;
+        const modeLabel = t(`theme.${mode}`);
+        button.setAttribute('aria-label', `${t('theme.select')}. ${t('theme.current', { mode: modeLabel })}`);
+        button.title = t('theme.current', { mode: modeLabel });
         for (const option of options) {
             option.setAttribute('aria-checked', String(option.dataset.themeMode === mode));
         }
@@ -95,6 +98,7 @@ export function initTheme() {
     window.addEventListener('pointerdown', handleOutsidePointer);
     window.addEventListener('keydown', handleWindowKeydown);
     render();
+    const unsubscribeLanguage = onLanguageChange(render);
 
     return () => {
         button.removeEventListener('click', handleButtonClick);
@@ -102,6 +106,7 @@ export function initTheme() {
         menu.removeEventListener('keydown', handleMenuKeydown);
         window.removeEventListener('pointerdown', handleOutsidePointer);
         window.removeEventListener('keydown', handleWindowKeydown);
+        unsubscribeLanguage();
         closeMenu();
     };
 }

@@ -1,5 +1,6 @@
 import { MAP_PAGE_SIZE, formatCodepoint, locateCodepoint, parseCodepoint } from '../map-data.js';
 import { BLOCKS, UNICODE_VERSION } from '../unicode-blocks.js';
+import { getLocale, t } from '../i18n.js';
 
 const SLOTS = ['old', 'new'];
 const byId = id => document.getElementById(`map-${id}`);
@@ -18,7 +19,7 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
     const preview = byId('preview');
     let fonts = {}, active = false, workerReady = false, workerFailed = false;
     let slot = null, desired = null, appliedEntry = null;
-    let displayedEntry = null, displayedGroup = null, displayedPage = -1, displayedFace = null;
+    let displayedEntry = null, displayedGroup = null, displayedPage = -1, displayedFace = null, displayedLocale = null;
 
     // Navigation state belongs to this tab, not the shared cmap cache.
     const views = new WeakMap();
@@ -66,10 +67,10 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
         workspace.hidden = !ready;
         if (!ready) {
             resetView();
-            status.textContent = !entry ? 'Load a font to browse its Unicode map.'
-                : workerFailed ? 'Font processing is unavailable.'
-                : entry.data.status === 'failed' ? 'Unable to read the Unicode map.'
-                : 'Reading Unicode mappings…';
+            status.textContent = !entry ? t('map.load')
+                : workerFailed ? t('map.processing')
+                : entry.data.status === 'failed' ? t('map.readError')
+                : t('map.reading');
             return;
         }
         if (!entry.initialized) {
@@ -77,19 +78,21 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
             entry.initialized = true;
         }
         const face = faces.load(selected, entry.data.bytes);
-        status.textContent = `${(entry.data.pairs.length / 2).toLocaleString()} mapped characters · Unicode ${UNICODE_VERSION}`;
-        byId('render-status').textContent = face.status === 'failed' ? 'Font preview unavailable. Unicode mappings are still shown.'
-            : face.status === 'loading' ? 'Loading font preview…' : '';
+        status.textContent = t('map.mappedCharacters', { count: (entry.data.pairs.length / 2).toLocaleString(getLocale()), version: UNICODE_VERSION });
+        byId('render-status').textContent = face.status === 'failed' ? t('map.previewError')
+            : face.status === 'loading' ? t('map.loadingPreview') : '';
         const hasGroup = Boolean(entry.group);
         byId('browser').hidden = !hasGroup;
         byId('empty').hidden = hasGroup;
         search.disabled = find.disabled = !hasGroup;
-        if (displayedEntry !== entry) {
-            resetView();
+        const localeChanged = displayedLocale !== getLocale();
+        if (displayedEntry !== entry || localeChanged) {
+            if (displayedEntry !== entry) resetView();
+            else blocks.replaceChildren();
             for (const group of entry.data.groups) {
                 const button = document.createElement('md-text-button');
                 button.dataset.block = String(group.id);
-                button.textContent = `${group.name} (${group.offsets.length.toLocaleString()})`;
+                button.textContent = `${group.name} (${group.offsets.length.toLocaleString(getLocale())})`;
                 button.addEventListener('click', () => {
                     entry.group = group;
                     entry.page = 0;
@@ -102,6 +105,10 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
             }
             displayedEntry = entry;
         }
+        displayedLocale = getLocale();
+        if (localeChanged) {
+            notice.textContent = desired !== null && entry.selected === null ? t('map.notMapped', { codepoint: formatCodepoint(desired) }) : '';
+        }
         const locating = appliedEntry !== entry;
         if (locating) {
             appliedEntry = entry;
@@ -113,12 +120,12 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
                     entry.page = found.page;
                     entry.selected = desired;
                     notice.textContent = '';
-                } else notice.textContent = `${formatCodepoint(desired)} is not mapped in this font.`;
+                } else notice.textContent = t('map.notMapped', { codepoint: formatCodepoint(desired) });
             }
         }
         if (!hasGroup) return;
         const group = entry.group;
-        if (displayedGroup !== group) {
+        if (displayedGroup !== group || localeChanged) {
             for (const button of blocks.children) {
                 const selected = button.dataset.block === String(group.id);
                 if (selected) button.setAttribute('aria-current', 'true');
@@ -127,7 +134,7 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
         }
         const page = entry.page;
         const faceKey = face.status === 'ready' ? face.family : null;
-        if (displayedGroup !== group || displayedPage !== page || displayedFace !== faceKey) {
+        if (displayedGroup !== group || displayedPage !== page || displayedFace !== faceKey || localeChanged) {
             const samePage = displayedGroup === group && displayedPage === page;
             const scrollTop = samePage ? grid.scrollTop : 0;
             renderPage(entry, faceKey);
@@ -146,7 +153,7 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
         const end = Math.min(start + MAP_PAGE_SIZE, group.offsets.length);
         const range = BLOCKS[group.id];
         byId('block-title').textContent = range ? `${group.name} (${formatCodepoint(range[0])}–${formatCodepoint(range[1])})` : group.name;
-        byId('page-label').textContent = `${start + 1}–${end} of ${group.offsets.length.toLocaleString()}`;
+        byId('page-label').textContent = t('map.range', { start: (start + 1).toLocaleString(getLocale()), end: end.toLocaleString(getLocale()), total: group.offsets.length.toLocaleString(getLocale()) });
         const pages = Math.ceil(group.offsets.length / MAP_PAGE_SIZE);
         byId('page-jump').hidden = pages <= 1;
         byId('page').max = String(pages);
@@ -161,7 +168,7 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
             button.type = 'button';
             button.className = 'map-glyph';
             button.dataset.cp = String(cp);
-            button.setAttribute('aria-label', `${formatCodepoint(cp)}, GID ${gid}`);
+            button.setAttribute('aria-label', t('map.glyphAria', { codepoint: formatCodepoint(cp), gid }));
             button.setAttribute('aria-pressed', String(entry.selected === cp));
             const glyph = document.createElement('span');
             glyph.className = 'map-glyph-preview';
@@ -199,7 +206,7 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
         if (entry?.data.status !== 'ready') return;
         const cp = parseCodepoint(search.value ?? '');
         if (cp === null) {
-            notice.textContent = 'Enter a Unicode character or a hexadecimal codepoint.';
+            notice.textContent = t('map.invalidCodepoint');
             return;
         }
         const found = locateCodepoint(entry.data.pairs, entry.data.groups, cp);
@@ -207,7 +214,7 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
             entry.selected = null;
             selectCodepoint(cp);
             updateSelection(entry);
-            notice.textContent = `${formatCodepoint(cp)} is not mapped in this font.`;
+            notice.textContent = t('map.notMapped', { codepoint: formatCodepoint(cp) });
             return;
         }
         entry.group = found.group;
@@ -248,7 +255,7 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
         const page = Number(byId('page').value);
         const pages = Math.ceil(entry.group.offsets.length / MAP_PAGE_SIZE);
         if (!Number.isInteger(page) || page < 1 || page > pages) {
-            notice.textContent = `Enter a page number from 1 to ${pages}.`;
+            notice.textContent = t('map.invalidPage', { pages });
             return;
         }
         entry.page = page - 1;

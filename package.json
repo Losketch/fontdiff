@@ -5,6 +5,7 @@
   "scripts": {
     "start": "webpack serve --mode development",
     "build": "webpack --mode production",
+    "test": "node --test",
     "deploy:pages": "node ./scripts/deploy-github-pages.mjs"
   },
   "keywords": [],
