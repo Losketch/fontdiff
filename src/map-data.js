@@ -56,3 +56,15 @@ export function locateCodepoint(pairs, groups, cp) {
     }
     return null;
 }
+
+// Binary search the sorted cmap directly when no block/page lookup is needed.
+export function lookupGid(pairs, cp) {
+    if (!isScalar(cp)) return null;
+    let lo = 0, hi = pairs.length / 2;
+    while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (pairs[mid * 2] < cp) lo = mid + 1;
+        else hi = mid;
+    }
+    return pairs[lo * 2] === cp ? pairs[lo * 2 + 1] : null;
+}

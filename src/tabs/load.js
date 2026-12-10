@@ -1,6 +1,6 @@
 const SLOTS = ['old', 'new'];
 
-export function initLoadTab(onFileSelected) {
+export function initLoadTab(onFileSelected, onClear) {
     for (const slot of SLOTS) {
         const zone = document.querySelector(`[data-drop-zone="${slot}"]`);
         const input = zone.querySelector('input[type="file"]');
@@ -11,6 +11,7 @@ export function initLoadTab(onFileSelected) {
         };
 
         browseButton.addEventListener('click', () => input.click());
+        zone.querySelector('[data-action="clear"]').addEventListener('click', () => onClear(slot));
         input.addEventListener('change', () => {
             selectFile(input.files?.[0]);
             input.value = '';
@@ -30,7 +31,7 @@ export function initLoadTab(onFileSelected) {
     }
 }
 
-export function renderLoadTab(fonts) {
+export function renderLoadTab(fonts, errors) {
     for (const slot of SLOTS) {
         const zone = document.querySelector(`[data-drop-zone="${slot}"]`);
         const font = fonts[slot];
@@ -39,6 +40,12 @@ export function renderLoadTab(fonts) {
         const details = zone.querySelector('[data-role="file-details"]');
         const browseButton = zone.querySelector('[data-action="browse"]');
 
+        const error = zone.querySelector('[data-role="file-error"]');
+        error.textContent = errors[slot] || '';
+        error.hidden = !errors[slot];
+        const clear = zone.querySelector('[data-action="clear"]');
+        clear.hidden = !file;
+        clear.setAttribute('aria-label', `Remove Font ${slot === 'old' ? 'A' : 'B'}`);
         name.textContent = file?.name || 'No file selected';
         details.textContent = !file
             ? ''

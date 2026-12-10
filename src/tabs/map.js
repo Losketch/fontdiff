@@ -1,10 +1,10 @@
-import { MAP_PAGE_SIZE, formatCodepoint, groupMappings, locateCodepoint, parseCodepoint } from '../map-data.js';
+import { MAP_PAGE_SIZE, formatCodepoint, locateCodepoint, parseCodepoint } from '../map-data.js';
 import { BLOCKS, UNICODE_VERSION } from '../unicode-blocks.js';
 
 const SLOTS = ['old', 'new'];
 const byId = id => document.getElementById(`map-${id}`);
 
-export function initMapTab({ client, faces, onPreview }) {
+export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
     const fontSelect = byId('font');
     const status = byId('status');
     const workspace = byId('workspace');
@@ -16,12 +16,30 @@ export function initMapTab({ client, faces, onPreview }) {
     const previous = byId('previous');
     const next = byId('next');
     const preview = byId('preview');
-    const entries = { old: null, new: null };
     let fonts = {}, active = false, workerReady = false, workerFailed = false;
-    let slot = null, pending = null, disposed = false;
+    let slot = null, desired = null, appliedEntry = null;
     let displayedEntry = null, displayedGroup = null, displayedPage = -1, displayedFace = null;
 
-    function entryFor(selectedSlot) { return entries[selectedSlot]; }
+    // Navigation state belongs to this tab, not the shared cmap cache.
+    const views = new WeakMap();
+    function entryFor(key) {
+        const data = maps.get(key);
+        if (!data) return null;
+        if (!views.has(data)) views.set(data, { data, group: null, page: 0, selected: null });
+        return views.get(data);
+    }
+    const diff = byId('diff');
+
+    function location() {
+        return { tab: 'map', slot: slot ?? SLOTS.find(key => entryFor(key)), cp: desired };
+    }
+
+    function selectCodepoint(cp) {
+        desired = cp;
+        search.value = cp === null ? '' : formatCodepoint(cp);
+        appliedEntry = entryFor(slot);
+        onLocation(location());
+    }
 
     function resetView() {
         blocks.replaceChildren();
@@ -32,48 +50,34 @@ export function initMapTab({ client, faces, onPreview }) {
         byId('selection').hidden = true;
     }
 
-    function start(entry) {
-        // At most one map request in flight; rapid font replacements do not
-        // enqueue every intermediate font behind a running comparison.
-        pending = entry;
-        entry.status = 'loading';
-        client.fontMap(entry.bytes).then(pairs => {
-            if (entryFor(entry.slot) !== entry) return;
-            entry.pairs = pairs;
-            entry.groups = groupMappings(pairs);
-            entry.group = entry.groups[0] ?? null;
-            entry.status = 'ready';
-        }).catch(error => {
-            if (entryFor(entry.slot) !== entry) return;
-            console.error(error);
-            entry.status = 'failed';
-        }).finally(() => {
-            pending = null;
-            refresh();
-        });
-    }
-
     function refresh() {
-        if (!active || disposed) return;
-        const selected = slot ?? SLOTS.find(key => entries[key]) ?? 'old';
-        if (slot === null && entries[selected]) slot = selected;
+        if (!active) return;
+        const selected = slot ?? SLOTS.find(key => entryFor(key)) ?? 'old';
+        if (slot === null && entryFor(selected)) {
+            slot = selected;
+            onLocation(location());
+        }
         if (fontSelect.value !== selected) fontSelect.value = selected;
-        const entry = entries[selected];
+        const entry = entryFor(selected);
         const file = fonts[selected]?.file;
         byId('filename').textContent = file?.name ?? '';
-        if (entry && workerReady && entry.status === 'idle' && !pending) start(entry);
-        const ready = entry?.status === 'ready';
+        if (entry && workerReady && entry.data.status === 'idle') maps.ensure(selected);
+        const ready = entry?.data.status === 'ready';
         workspace.hidden = !ready;
         if (!ready) {
             resetView();
             status.textContent = !entry ? 'Load a font to browse its Unicode map.'
                 : workerFailed ? 'Font processing is unavailable.'
-                : entry.status === 'failed' ? 'Unable to read the Unicode map.'
+                : entry.data.status === 'failed' ? 'Unable to read the Unicode map.'
                 : 'Reading Unicode mappings…';
             return;
         }
-        const face = faces.load(selected, entry.bytes);
-        status.textContent = `${(entry.pairs.length / 2).toLocaleString()} mapped characters · Unicode ${UNICODE_VERSION}`;
+        if (!entry.initialized) {
+            entry.group = entry.data.groups[0] ?? null;
+            entry.initialized = true;
+        }
+        const face = faces.load(selected, entry.data.bytes);
+        status.textContent = `${(entry.data.pairs.length / 2).toLocaleString()} mapped characters · Unicode ${UNICODE_VERSION}`;
         byId('render-status').textContent = face.status === 'failed' ? 'Font preview unavailable. Unicode mappings are still shown.'
             : face.status === 'loading' ? 'Loading font preview…' : '';
         const hasGroup = Boolean(entry.group);
@@ -82,7 +86,7 @@ export function initMapTab({ client, faces, onPreview }) {
         search.disabled = find.disabled = !hasGroup;
         if (displayedEntry !== entry) {
             resetView();
-            for (const group of entry.groups) {
+            for (const group of entry.data.groups) {
                 const button = document.createElement('md-text-button');
                 button.dataset.block = String(group.id);
                 button.textContent = `${group.name} (${group.offsets.length.toLocaleString()})`;
@@ -90,12 +94,27 @@ export function initMapTab({ client, faces, onPreview }) {
                     entry.group = group;
                     entry.page = 0;
                     entry.selected = null;
+                    selectCodepoint(null);
                     notice.textContent = '';
                     refresh();
                 });
                 blocks.append(button);
             }
             displayedEntry = entry;
+        }
+        const locating = appliedEntry !== entry;
+        if (locating) {
+            appliedEntry = entry;
+            entry.selected = null;
+            if (desired !== null) {
+                const found = locateCodepoint(entry.data.pairs, entry.data.groups, desired);
+                if (found) {
+                    entry.group = found.group;
+                    entry.page = found.page;
+                    entry.selected = desired;
+                    notice.textContent = '';
+                } else notice.textContent = `${formatCodepoint(desired)} is not mapped in this font.`;
+            }
         }
         if (!hasGroup) return;
         const group = entry.group;
@@ -109,12 +128,16 @@ export function initMapTab({ client, faces, onPreview }) {
         const page = entry.page;
         const faceKey = face.status === 'ready' ? face.family : null;
         if (displayedGroup !== group || displayedPage !== page || displayedFace !== faceKey) {
+            const samePage = displayedGroup === group && displayedPage === page;
+            const scrollTop = samePage ? grid.scrollTop : 0;
             renderPage(entry, faceKey);
+            if (samePage) grid.scrollTop = scrollTop;
             displayedGroup = group;
             displayedPage = page;
             displayedFace = faceKey;
         }
         updateSelection(entry);
+        if (locating && entry.selected !== null) grid.querySelector(`[data-cp="${entry.selected}"]`)?.scrollIntoView({ block: 'nearest' });
     }
 
     function renderPage(entry, family) {
@@ -133,7 +156,7 @@ export function initMapTab({ client, faces, onPreview }) {
         const fragment = document.createDocumentFragment();
         for (let index = start; index < end; index++) {
             const offset = group.offsets[index];
-            const cp = entry.pairs[offset], gid = entry.pairs[offset + 1];
+            const cp = entry.data.pairs[offset], gid = entry.data.pairs[offset + 1];
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'map-glyph';
@@ -150,6 +173,7 @@ export function initMapTab({ client, faces, onPreview }) {
             button.append(glyph, label);
             button.addEventListener('click', () => {
                 entry.selected = cp;
+                selectCodepoint(cp);
                 notice.textContent = '';
                 updateSelection(entry);
             });
@@ -162,29 +186,34 @@ export function initMapTab({ client, faces, onPreview }) {
     function updateSelection(entry) {
         const cp = entry.selected;
         for (const button of grid.children) button.setAttribute('aria-pressed', String(Number(button.dataset.cp) === cp));
-        const found = cp === null ? null : locateCodepoint(entry.pairs, entry.groups, cp);
+        const found = cp === null ? null : locateCodepoint(entry.data.pairs, entry.data.groups, cp);
         byId('selection').hidden = !found;
         if (!found) return;
         byId('selected-codepoint').textContent = `${formatCodepoint(cp)} · $${cp.toString(16).toUpperCase().padStart(4, '0')} · GID ${found.gid}`;
         preview.disabled = !SLOTS.every(key => fonts[key]?.status === 'ready');
+        diff.disabled = preview.disabled || workerFailed;
     }
 
     function findCharacter() {
-        const entry = entries[slot];
-        if (entry?.status !== 'ready') return;
+        const entry = entryFor(slot);
+        if (entry?.data.status !== 'ready') return;
         const cp = parseCodepoint(search.value ?? '');
         if (cp === null) {
             notice.textContent = 'Enter a Unicode character or a hexadecimal codepoint.';
             return;
         }
-        const found = locateCodepoint(entry.pairs, entry.groups, cp);
+        const found = locateCodepoint(entry.data.pairs, entry.data.groups, cp);
         if (!found) {
+            entry.selected = null;
+            selectCodepoint(cp);
+            updateSelection(entry);
             notice.textContent = `${formatCodepoint(cp)} is not mapped in this font.`;
             return;
         }
         entry.group = found.group;
         entry.page = found.page;
         entry.selected = cp;
+        selectCodepoint(cp);
         notice.textContent = '';
         refresh();
         grid.querySelector(`[data-cp="${cp}"]`)?.focus();
@@ -193,7 +222,9 @@ export function initMapTab({ client, faces, onPreview }) {
     fontSelect.addEventListener('change', () => {
         if (!SLOTS.includes(fontSelect.value)) return;
         slot = fontSelect.value;
+        appliedEntry = null;
         resetView();
+        onLocation(location());
         refresh();
     });
     find.addEventListener('click', findCharacter);
@@ -202,16 +233,17 @@ export function initMapTab({ client, faces, onPreview }) {
     });
     for (const [button, delta] of [[previous, -1], [next, 1]]) {
         button.addEventListener('click', () => {
-            const entry = entries[slot];
+            const entry = entryFor(slot);
             if (!entry?.group || button.disabled) return;
             entry.page += delta;
             entry.selected = null;
+            selectCodepoint(null);
             notice.textContent = '';
             refresh();
         });
     }
     function jumpPage() {
-        const entry = entries[slot];
+        const entry = entryFor(slot);
         if (!entry?.group) return;
         const page = Number(byId('page').value);
         const pages = Math.ceil(entry.group.offsets.length / MAP_PAGE_SIZE);
@@ -221,6 +253,7 @@ export function initMapTab({ client, faces, onPreview }) {
         }
         entry.page = page - 1;
         entry.selected = null;
+        selectCodepoint(null);
         notice.textContent = '';
         refresh();
     }
@@ -229,8 +262,12 @@ export function initMapTab({ client, faces, onPreview }) {
         if (event.key === 'Enter') { event.preventDefault(); jumpPage(); }
     });
     preview.addEventListener('click', () => {
-        const cp = entries[slot]?.selected;
-        if (cp != null && !preview.disabled) onPreview(cp);
+        const cp = entryFor(slot)?.selected;
+        if (cp != null && !preview.disabled) onPreview(slot, cp);
+    });
+    diff.addEventListener('click', () => {
+        const cp = entryFor(slot)?.selected;
+        if (cp != null && !diff.disabled) onDiff(slot, cp);
     });
     initResizer(byId('browser'), byId('sidebar'), byId('resizer'));
 
@@ -240,18 +277,21 @@ export function initMapTab({ client, faces, onPreview }) {
             active = visible;
             workerReady = ready;
             workerFailed = failed;
-            for (const key of SLOTS) {
-                const bytes = fonts[key]?.bytes;
-                if (entries[key]?.bytes !== bytes) {
-                    if (displayedEntry && displayedEntry === entries[key]) resetView();
-                    entries[key] = bytes ? { slot: key, bytes, status: 'idle', page: 0, selected: null } : null;
-                }
-            }
+            if (displayedEntry && !SLOTS.some(key => entryFor(key) === displayedEntry)) resetView();
+            if (appliedEntry && !SLOTS.some(key => entryFor(key) === appliedEntry)) appliedEntry = null;
             refresh();
         },
+        location,
+        setLocation(route) {
+            if ((route.slot ?? null) === slot && (route.cp ?? null) === desired) return;
+            slot = route.slot ?? null;
+            desired = route.cp ?? null;
+            appliedEntry = null;
+            resetView();
+            search.value = desired === null ? '' : formatCodepoint(desired);
+        },
         dispose() {
-            disposed = true;
-            entries.old = entries.new = null;
+            active = false;
             resetView();
         },
     };

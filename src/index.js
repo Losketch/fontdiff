@@ -17,6 +17,9 @@ import { initDiffTab, renderDiffTab } from './tabs/diff.js';
 import { initVisualTab } from './tabs/visual.js';
 import { initMapTab } from './tabs/map.js';
 import { createFontFaces } from './font-faces.js';
+import { createFontMaps } from './font-maps.js';
+import { formatRoute, normalizeRoute, parseRoute } from './navigation.js';
+import { lookupGid } from './map-data.js';
 
 const client = new DiffClient();
 const tabs = document.getElementById('tab-bar');
@@ -28,57 +31,108 @@ const fileReadIds = { old: 0, new: 0 };
 let comparisonRevision = 0;
 
 const faces = createFontFaces(render);
-const visual = initVisualTab(faces);
-function previewCodepoint(codepoint) {
-    visual.setText(String.fromCodePoint(codepoint));
-    updateState({ activeTab: 'visual' });
+const maps = createFontMaps(client, render);
+let route = parseRoute(window.location.hash);
+
+function writeLocation(next, replace = false) {
+    route = normalizeRoute(next);
+    const hash = formatRoute(route);
+    if (window.location.hash !== hash) {
+        if (replace) history.replaceState(null, '', hash);
+        else history.pushState(null, '', hash);
+    }
 }
-const map = initMapTab({ client, faces, onPreview: previewCodepoint });
-initLoadTab(selectFont);
+
+function navigate(next, fromHistory = false) {
+    if (fromHistory) route = normalizeRoute(next);
+    else writeLocation(next);
+    if (route.tab === 'map') map.setLocation(route);
+    if (route.tab === 'visual') visual.setLocation(route);
+    updateState({ activeTab: route.tab });
+}
+
+function viewLocation(next) {
+    // An input or selection changes the current address without flooding Back
+    // history; explicit cross-workspace actions create navigation entries.
+    if (next.tab === getState().activeTab) writeLocation(next, true);
+}
+
+function previewCodepoint(slot, cp) { navigate({ tab: 'visual', slot, cp }); }
+function mapCodepoint(slot, cp) { navigate({ tab: 'map', slot, cp }); }
+function diffCodepoint(slot, cp) {
+    navigate({ tab: 'diff', slot, cp });
+    if (!getState().comparison) generateDiff();
+}
+
+const visual = initVisualTab({ faces, onMap: mapCodepoint, onDiff: diffCodepoint, onLocation: viewLocation });
+const map = initMapTab({ maps, faces, onPreview: previewCodepoint, onDiff: diffCodepoint, onLocation: viewLocation });
+initLoadTab(selectFont, clearFont);
 initDiffTab({
     onGenerate: generateDiff,
     onDownload: downloadHtml,
     onOpen: openReport,
     onPreview: previewCodepoint,
+    onMap: mapCodepoint,
 });
 
 tabs.addEventListener('change', () => {
-    const tab = tabs.activeTab;
-    if (tab && tab.dataset.tab !== getState().activeTab) {
-        updateState({ activeTab: tab.dataset.tab });
-    }
+    const tab = tabs.activeTab?.dataset.tab;
+    if (!tab || tab === getState().activeTab) return;
+    navigate(tab === 'map' ? map.location() : tab === 'visual' ? visual.location() : { tab });
 });
 
+function restoreLocation() {
+    const next = parseRoute(window.location.hash);
+    if (formatRoute(next) !== formatRoute(route)) navigate(next, true);
+}
+window.addEventListener('popstate', restoreLocation);
+window.addEventListener('hashchange', restoreLocation);
 const unsubscribe = subscribe(render);
-render();
+navigate(route, true);
 
 client.ready.then(() => {
-    updateState({ workerReady: true });
+    if (!client.closed) updateState({ workerReady: true });
 }).catch(error => {
     console.error(error);
-    updateState({ workerReady: false, workerFailed: true, error: 'Initialization failed.' });
+    updateState({ workerReady: false, workerFailed: true, workerError: 'Initialization failed.' });
 });
 
 client.onFatal = error => {
     console.error(error);
-    updateState({ workerReady: false, workerFailed: true, isRunning: false, error: 'Background processing is unavailable.' });
+    comparisonRevision++;
+    updateState({ workerReady: false, workerFailed: true, workerError: 'Background processing is unavailable.' });
 };
+
+function setFontError(slot, error) {
+    updateState({ fontErrors: { ...getState().fontErrors, [slot]: error } });
+}
+
+function replaceFont(slot, font) {
+    comparisonRevision++;
+    const state = getState();
+    updateState({
+        fonts: { ...state.fonts, [slot]: font },
+        fontErrors: { ...state.fontErrors, [slot]: null },
+        comparison: null,
+        progress: [],
+        error: null,
+    });
+}
+
+function clearFont(slot) {
+    fileReadIds[slot]++;
+    replaceFont(slot, null);
+}
 
 async function selectFont(slot, file) {
     if (!file) return;
     if (!/\.(ttf|otf)$/i.test(file.name)) {
-        fileReadIds[slot]++;
-        const fonts = { ...getState().fonts };
-        if (fonts[slot]?.status === 'reading') fonts[slot] = null;
-        updateState({ fonts, error: 'Choose a TTF or OTF font file.' });
+        setFontError(slot, 'Choose a TTF or OTF font file.');
         return;
     }
 
     const readId = ++fileReadIds[slot];
-    invalidateComparison();
-    const fonts = { ...getState().fonts, [slot]: { file, bytes: null, status: 'reading' } };
-    updateState({ fonts, error: null });
-
+    replaceFont(slot, { file, bytes: null, status: 'reading' });
     try {
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (readId !== fileReadIds[slot]) return;
@@ -87,17 +141,12 @@ async function selectFont(slot, file) {
     } catch (error) {
         if (readId !== fileReadIds[slot]) return;
         console.error(error);
-        const latestFonts = getState().fonts;
+        const state = getState();
         updateState({
-            fonts: { ...latestFonts, [slot]: null },
-            error: 'Unable to read the selected file.',
+            fonts: { ...state.fonts, [slot]: null },
+            fontErrors: { ...state.fontErrors, [slot]: 'Unable to read the selected file.' },
         });
     }
-}
-
-function invalidateComparison() {
-    comparisonRevision++;
-    updateState({ comparison: null, progress: [], error: null });
 }
 
 async function generateDiff() {
@@ -106,7 +155,6 @@ async function generateDiff() {
 
     const taskRevision = ++comparisonRevision;
     updateState({
-        activeTab: 'diff',
         isRunning: true,
         comparison: null,
         progress: [],
@@ -153,6 +201,21 @@ function openReport() {
     window.setTimeout(() => URL.revokeObjectURL(url), tab ? 60_000 : 0);
 }
 
+function diffTarget(state) {
+    if (state.activeTab !== 'diff' || route.cp === undefined) return null;
+    const { slot, cp } = route;
+    const entry = maps.get(slot);
+    if (state.comparison && state.workerReady && !state.isRunning) maps.ensure(slot);
+    let status = entry?.status ?? 'idle';
+    if (!state.comparison) {
+        if (state.workerFailed) status = 'failed';
+        else if (state.isRunning) status = 'comparing';
+        else if (!state.fonts.old?.bytes || !state.fonts.new?.bytes) status = 'missing-fonts';
+        else status = 'idle';
+    } else if (state.workerFailed && status !== 'ready') status = 'failed';
+    return { slot, cp, status, gid: status === 'ready' ? lookupGid(entry.pairs, cp) : null };
+}
+
 function render() {
     const state = getState();
     const fontsReady = state.fonts.old?.status === 'ready' && state.fonts.new?.status === 'ready';
@@ -164,29 +227,34 @@ function render() {
         panel.hidden = panel.id !== `tab-${state.activeTab}`;
     }
 
-    renderLoadTab(state.fonts);
+    faces.sync(state.fonts);
+    maps.sync(state.fonts);
+    renderLoadTab(state.fonts, state.fontErrors);
     renderDiffTab({
         canCompare: state.workerReady && fontsReady,
         fontsReady,
         isRunning: state.isRunning,
         comparison: state.comparison,
         progress: state.progress,
+        target: diffTarget(state),
     });
 
-    faces.sync(state.fonts);
-    visual.render(state.fonts, state.activeTab === 'visual');
+    visual.render(state.fonts, state.activeTab === 'visual', state.workerReady);
     map.render(state.fonts, state.activeTab === 'map', state.workerReady, state.workerFailed);
 
     statusLabel.textContent = state.workerFailed ? 'Unavailable' : state.workerReady ? '' : 'Initializing';
-    globalError.textContent = state.error || '';
-    globalError.hidden = !state.error;
+    globalError.textContent = state.workerError || state.error || '';
+    globalError.hidden = !globalError.textContent;
 }
 
 window.addEventListener('pagehide', event => {
     if (!event.persisted) {
         unsubscribe();
         client.onFatal = null;
+        window.removeEventListener('popstate', restoreLocation);
+        window.removeEventListener('hashchange', restoreLocation);
         map.dispose();
+        maps.dispose();
         visual.dispose();
         faces.dispose();
         client.terminate();

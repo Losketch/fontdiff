@@ -30,18 +30,22 @@
                     <h2>Font A (baseline)</h2>
                     <p data-role="file-name">No file selected</p>
                     <p class="supporting-text" data-role="file-details"></p>
+                    <p class="supporting-text" data-role="file-error" role="alert" hidden></p>
                 </div>
                 <input type="file" accept=".ttf,.otf" aria-label="Choose Font A" hidden>
                 <md-outlined-button data-action="browse" aria-label="Choose Font A">Choose font</md-outlined-button>
+                <md-text-button data-action="clear" hidden>Remove</md-text-button>
             </div>
             <div class="font-slot" data-drop-zone="new">
                 <div class="font-details">
                     <h2>Font B (target)</h2>
                     <p data-role="file-name">No file selected</p>
                     <p class="supporting-text" data-role="file-details"></p>
+                    <p class="supporting-text" data-role="file-error" role="alert" hidden></p>
                 </div>
                 <input type="file" accept=".ttf,.otf" aria-label="Choose Font B" hidden>
                 <md-outlined-button data-action="browse" aria-label="Choose Font B">Choose font</md-outlined-button>
+                <md-text-button data-action="clear" hidden>Remove</md-text-button>
             </div>
             <p class="supporting-text">Choose or drop TTF or OTF files.</p>
         </section>
@@ -57,6 +61,7 @@
                 <md-outlined-button id="download-btn">Download HTML</md-outlined-button>
                 <md-text-button id="new-tab-btn">Open report</md-text-button>
             </div>
+            <p id="diff-location" class="supporting-text" role="status" hidden></p>
             <div id="diff-results" hidden></div>
         </section>
 
@@ -80,6 +85,16 @@
                     <canvas id="visual-canvas" role="img" aria-label="Rendered font comparison"></canvas>
                 </div>
                 <p id="visual-stats" role="status" class="supporting-text"></p>
+                <div id="visual-location" class="toolbar" hidden>
+                    <md-outlined-select id="visual-font" label="Locate in font">
+                        <md-select-option value="old" selected><div slot="headline">Font A</div></md-select-option>
+                        <md-select-option value="new"><div slot="headline">Font B</div></md-select-option>
+                    </md-outlined-select>
+                    <div class="toolbar">
+                        <md-text-button id="visual-map">Map</md-text-button>
+                        <md-text-button id="visual-diff">Diff</md-text-button>
+                    </div>
+                </div>
                 <p class="supporting-text">Pixel statistics compare rendered alpha coverage at the selected size. Browser shaping, antialiasing and fallback fonts can affect the result.</p>
             </div>
         </section>
@@ -121,6 +136,7 @@
                         <div id="map-selection" class="toolbar" hidden>
                             <span id="map-selected-codepoint"></span>
                             <md-text-button id="map-preview">Visual</md-text-button>
+                            <md-text-button id="map-diff">Diff</md-text-button>
                         </div>
                         <div id="map-grid" class="map-grid" aria-label="Mapped characters"></div>
                     </div>

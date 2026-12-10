@@ -141,3 +141,6 @@ md-tabs { width: 100%; }
     .map-resizer { display: none; }
     .map-content { padding: 12px 0 0; }
 }
+
+.diff-located { background: var(--md-sys-color-primary-container, #eaddff); }
+#visual-location { margin-bottom: 12px; justify-content: flex-start; }

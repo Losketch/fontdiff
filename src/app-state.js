@@ -1,6 +1,8 @@
 const state = {
     fonts: { old: null, new: null },
+    fontErrors: { old: null, new: null },
     workerReady: false,
+    workerError: null,
     workerFailed: false,
     isRunning: false,
     activeTab: 'load',

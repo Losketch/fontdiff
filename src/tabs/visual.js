@@ -1,8 +1,9 @@
 import { rasterizeText, paintComparison } from '../visual-renderer.js';
+import { singleCodepoint } from '../navigation.js';
 
 const SLOTS = ['old', 'new'];
 
-export function initVisualTab(faces) {
+export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
     const text = document.getElementById('visual-text');
     const size = document.getElementById('visual-size');
     const mode = document.getElementById('visual-mode');
@@ -11,6 +12,24 @@ export function initVisualTab(faces) {
     const area = document.getElementById('visual-canvas-area');
     const canvas = document.getElementById('visual-canvas');
     const stats = document.getElementById('visual-stats');
+    const font = document.getElementById('visual-font');
+    const locationControls = document.getElementById('visual-location');
+    const mapButton = document.getElementById('visual-map');
+    const diffButton = document.getElementById('visual-diff');
+    let processingAvailable = false;
+    let freeText = text.value || text.getAttribute('value') || '';
+
+    function location() {
+        const cp = singleCodepoint(text.value ?? '');
+        return cp === null ? { tab: 'visual' } : { tab: 'visual', slot: font.value || 'old', cp };
+    }
+
+    function refreshLocation() {
+        const route = location();
+        locationControls.hidden = route.cp === undefined;
+        mapButton.disabled = !processingAvailable || fonts?.[route.slot]?.status !== 'ready';
+        diffButton.disabled = !processingAvailable || !SLOTS.every(slot => fonts?.[slot]?.status === 'ready');
+    }
     let active = false, fonts = null, frame = 0;
     let raster = null, rasterKey = null, paintedMode = null;
 
@@ -25,6 +44,7 @@ export function initVisualTab(faces) {
 
     function refresh() {
         if (!active) return;
+        refreshLocation();
         const ready = SLOTS.every(slot => fonts?.[slot]?.status === 'ready');
         workspace.hidden = !ready;
         if (!ready) {
@@ -91,7 +111,22 @@ export function initVisualTab(faces) {
         }
     }
 
-    text.addEventListener('input', schedule);
+    function updateLocation() {
+        const route = location();
+        if (route.cp === undefined) freeText = text.value ?? '';
+        refreshLocation();
+        onLocation(route);
+    }
+    text.addEventListener('input', () => { updateLocation(); schedule(); });
+    font.addEventListener('change', updateLocation);
+    mapButton.addEventListener('click', () => {
+        const { slot, cp } = location();
+        if (cp !== undefined && !mapButton.disabled) onMap(slot, cp);
+    });
+    diffButton.addEventListener('click', () => {
+        const { slot, cp } = location();
+        if (cp !== undefined && !diffButton.disabled) onDiff(slot, cp);
+    });
     size.addEventListener('input', () => {
         document.getElementById('visual-size-value').textContent = `${size.value} px`;
         schedule();
@@ -99,14 +134,17 @@ export function initVisualTab(faces) {
     mode.addEventListener('change', schedule);
 
     return {
-        render(nextFonts, visible) {
+        render(nextFonts, visible, available) {
+            processingAvailable = available;
             if (SLOTS.some(slot => fonts?.[slot]?.bytes !== nextFonts[slot]?.bytes)) clearPreview();
             fonts = nextFonts;
             active = visible;
             if (active) refresh();
         },
-        setText(value) {
-            text.value = value;
+        location,
+        setLocation(route) {
+            text.value = route.cp === undefined ? freeText : String.fromCodePoint(route.cp);
+            if (route.slot) font.value = route.slot;
             schedule();
         },
         dispose() {
