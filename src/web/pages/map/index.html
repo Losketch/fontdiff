@@ -24,12 +24,14 @@
                         <p id="map-empty" class="supporting-text" data-i18n="map.empty" hidden>No Unicode characters are mapped in this font.</p>
                         <div id="map-browser" class="map-browser">
                             <aside id="map-sidebar" class="map-sidebar" aria-label="Unicode blocks" data-i18n-aria-label="map.blocks">
-                                <h2 data-i18n="map.blocks">Unicode Blocks</h2>
-                                <nav id="map-blocks" aria-label="Unicode blocks" data-i18n-aria-label="map.blocks"></nav>
+                                <details id="map-block-panel" open>
+                                    <summary data-i18n="map.blocks">Unicode Blocks</summary>
+                                    <md-list id="map-blocks" aria-label="Unicode blocks" data-i18n-aria-label="map.blocks"></md-list>
+                                </details>
                             </aside>
                             <div id="map-resizer" class="map-resizer" role="separator" aria-label="Resize Unicode blocks" data-i18n-aria-label="map.resizeBlocks" aria-orientation="vertical" aria-controls="map-sidebar" tabindex="0" aria-valuemin="150" aria-valuemax="450" aria-valuenow="240"></div>
                             <div class="map-content">
-                                <h2 id="map-block-title"></h2>
+                                <h2 id="map-block-title" tabindex="-1"></h2>
                                 <div class="toolbar map-pager">
                                     <md-text-button id="map-previous" data-i18n="map.previous">Previous</md-text-button>
                                     <span id="map-page-label" class="supporting-text" role="status"></span>

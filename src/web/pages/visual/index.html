@@ -10,21 +10,51 @@
                     <div id="visual-workspace" hidden>
                         <div class="visual-controls">
                             <md-outlined-text-field id="visual-text" label="Sample text" data-i18n-label="visual.sampleText" type="textarea" rows="3" maxlength="1000" value="The quick brown fox jumps over the lazy dog.&#10;ABCDEFGHIJKLMNOPQRSTUVWXYZ&#10;abcdefghijklmnopqrstuvwxyz 0123456789"></md-outlined-text-field>
-                            <div class="visual-settings">
+                            <div class="visual-size-control">
                                 <label for="visual-size"><span data-i18n="visual.fontSize">Font size</span>: <output id="visual-size-value">48 px</output></label>
                                 <md-slider id="visual-size" aria-label="Font size" data-i18n-aria-label="visual.fontSize" min="12" max="160" value="48" step="1"></md-slider>
-                                <md-outlined-select id="visual-mode" label="View" data-i18n-label="visual.view">
-                                    <md-select-option value="overlay" selected><div slot="headline" data-i18n="visual.overlay">Overlay</div></md-select-option>
-                                    <md-select-option value="old"><div slot="headline" data-i18n="visual.original">Font A</div></md-select-option>
-                                    <md-select-option value="new"><div slot="headline" data-i18n="visual.new">Font B</div></md-select-option>
-                                </md-outlined-select>
+                            </div>
+                            <div class="visual-font-list" role="group" aria-label="Visible fonts" data-i18n-aria-label="visual.visibleFonts">
+                                <button type="button" class="visual-font-row" data-visual-slot="old" aria-pressed="true">
+                                    <span class="visual-swatch legend-old" aria-hidden="true"></span>
+                                    <span class="visual-font-details"><span data-i18n="visual.original">Original font</span><strong id="visual-name-old"></strong></span>
+                                    <span class="visual-visibility" aria-hidden="true"></span>
+                                </button>
+                                <button type="button" class="visual-font-row" data-visual-slot="new" aria-pressed="true">
+                                    <span class="visual-swatch legend-new" aria-hidden="true"></span>
+                                    <span class="visual-font-details"><span data-i18n="visual.new">New font</span><strong id="visual-name-new"></strong></span>
+                                    <span class="visual-visibility" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                            <div class="visual-position">
+                                <div class="toolbar visual-position-heading">
+                                    <h3 data-i18n="visual.position">Font 2 position</h3>
+                                    <md-text-button id="visual-reset-position" data-i18n="visual.reset">Reset</md-text-button>
+                                </div>
+                                <div class="visual-offset-row">
+                                    <label for="visual-x" data-i18n="visual.horizontal">Horizontal (X)</label>
+                                    <md-slider id="visual-x" aria-label="Horizontal (X)" data-i18n-aria-label="visual.horizontal" min="-256" max="256" step="1" value="0"></md-slider>
+                                    <input id="visual-x-value" type="number" aria-label="Horizontal (X)" data-i18n-aria-label="visual.horizontal" min="-256" max="256" step="1" value="0">
+                                    <span>px</span>
+                                </div>
+                                <div class="visual-offset-row">
+                                    <label for="visual-y" data-i18n="visual.vertical">Vertical (Y)</label>
+                                    <md-slider id="visual-y" aria-label="Vertical (Y)" data-i18n-aria-label="visual.vertical" min="-256" max="256" step="1" value="0"></md-slider>
+                                    <input id="visual-y-value" type="number" aria-label="Vertical (Y)" data-i18n-aria-label="visual.vertical" min="-256" max="256" step="1" value="0">
+                                    <span>px</span>
+                                </div>
                             </div>
                         </div>
-                        <p class="supporting-text visual-legend"><span class="legend-old" data-i18n="visual.original">Font A</span> · <span class="legend-new" data-i18n="visual.new">Font B</span> · <span data-i18n="visual.sharedCoverage">Shared coverage: dark</span></p>
-                        <div class="canvas-scroll" id="visual-canvas-area" hidden>
-                            <canvas id="visual-canvas" role="img" aria-label="Rendered font comparison" data-i18n-aria-label="visual.canvasLabel"></canvas>
+                        <div id="visual-preview" class="visual-preview">
+                            <div class="toolbar visual-preview-heading">
+                                <h3 data-i18n="visual.preview">Preview</h3>
+                                <label class="visual-wrap"><input type="checkbox" id="visual-wrap" checked><span data-i18n="visual.wrap">Wrap text</span></label>
+                            </div>
+                            <div class="canvas-scroll" id="visual-canvas-area" hidden>
+                                <canvas id="visual-canvas" role="img" aria-label="Rendered font comparison" data-i18n-aria-label="visual.canvasLabel"></canvas>
+                            </div>
+                            <p id="visual-stats" role="status" class="supporting-text"></p>
                         </div>
-                        <p id="visual-stats" role="status" class="supporting-text"></p>
                         <div id="visual-location" class="toolbar" hidden>
                             <md-outlined-select id="visual-font" label="Locate in font" data-i18n-label="visual.locateInFont">
                                 <md-select-option value="old" selected><div slot="headline" data-i18n="visual.original">Font A</div></md-select-option>
@@ -35,6 +65,6 @@
                                 <md-text-button id="visual-diff" data-i18n="visual.diff">Diff</md-text-button>
                             </div>
                         </div>
-                        <p class="supporting-text visual-footnote" data-i18n="visual.footnote">Pixel statistics compare rendered alpha coverage at the selected size. Browser shaping, antialiasing and fallback fonts can affect the result.</p>
+                        <p class="supporting-text visual-footnote" data-i18n="visual.footnote">Pixel statistics compare both fonts at the selected size and offset, regardless of visibility. Browser shaping, antialiasing and fallback fonts can affect the result.</p>
                     </div>
                 </section>

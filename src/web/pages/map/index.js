@@ -1,3 +1,6 @@
+import '@material/web/list/list.js';
+import '@material/web/list/list-item.js';
+import '@material/web/divider/divider.js';
 import { MAP_PAGE_SIZE, formatCodepoint, locateCodepoint, parseCodepoint } from '../../fonts/map-data.js';
 import { BLOCKS, UNICODE_VERSION } from '../../fonts/unicode-blocks.js';
 import { getLocale, t } from '../../preferences/i18n.js';
@@ -10,6 +13,11 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
     const status = byId('status');
     const workspace = byId('workspace');
     const blocks = byId('blocks');
+    const blockPanel = byId('block-panel');
+    const compactLayout = window.matchMedia('(max-width: 760px)');
+    const syncBlockPanel = () => { blockPanel.open = !compactLayout.matches; };
+    syncBlockPanel();
+    compactLayout.addEventListener('change', syncBlockPanel);
     const grid = byId('grid');
     const search = byId('search');
     const find = byId('find');
@@ -89,20 +97,41 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
         if (displayedEntry !== entry || localeChanged) {
             if (displayedEntry !== entry) resetView();
             else blocks.replaceChildren();
+            const fragment = document.createDocumentFragment();
             for (const group of entry.data.groups) {
-                const button = document.createElement('md-text-button');
-                button.dataset.block = String(group.id);
-                button.textContent = `${group.name} (${group.offsets.length.toLocaleString(getLocale())})`;
-                button.addEventListener('click', () => {
+                if (fragment.childElementCount) {
+                    const divider = document.createElement('md-divider');
+                    divider.setAttribute('aria-hidden', 'true');
+                    fragment.append(divider);
+                }
+                const item = document.createElement('md-list-item');
+                item.type = 'button';
+                item.dataset.block = String(group.id);
+                const label = document.createElement('span');
+                label.slot = 'headline';
+                label.textContent = `${group.name} (${group.offsets.length.toLocaleString(getLocale())})`;
+                item.append(label);
+                item.addEventListener('click', () => {
                     entry.group = group;
                     entry.page = 0;
                     entry.selected = null;
                     selectCodepoint(null);
                     notice.textContent = '';
                     refresh();
+                    // With document scrolling, a block near the end of the
+                    // list may be far below the start of the glyph grid.
+                    if (compactLayout.matches) blockPanel.open = false;
+                    const title = byId('block-title');
+                    const rect = title.getBoundingClientRect();
+                    const headerBottom = document.querySelector('.app-header')?.getBoundingClientRect().bottom ?? 0;
+                    if (compactLayout.matches || rect.top < headerBottom || rect.bottom > window.innerHeight) {
+                        title.focus({ preventScroll: true });
+                        title.scrollIntoView({ block: 'start' });
+                    }
                 });
-                blocks.append(button);
+                fragment.append(item);
             }
+            blocks.append(fragment);
             displayedEntry = entry;
         }
         displayedLocale = getLocale();
@@ -126,19 +155,16 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
         if (!hasGroup) return;
         const group = entry.group;
         if (displayedGroup !== group || localeChanged) {
-            for (const button of blocks.children) {
-                const selected = button.dataset.block === String(group.id);
-                if (selected) button.setAttribute('aria-current', 'true');
-                else button.removeAttribute('aria-current');
+            for (const item of blocks.querySelectorAll('[data-block]')) {
+                const selected = item.dataset.block === String(group.id);
+                if (selected) item.setAttribute('aria-current', 'true');
+                else item.removeAttribute('aria-current');
             }
         }
         const page = entry.page;
         const faceKey = face.status === 'ready' ? face.family : null;
         if (displayedGroup !== group || displayedPage !== page || displayedFace !== faceKey || localeChanged) {
-            const samePage = displayedGroup === group && displayedPage === page;
-            const scrollTop = samePage ? grid.scrollTop : 0;
             renderPage(entry, faceKey);
-            if (samePage) grid.scrollTop = scrollTop;
             displayedGroup = group;
             displayedPage = page;
             displayedFace = faceKey;
@@ -187,7 +213,6 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
             fragment.append(button);
         }
         grid.replaceChildren(fragment);
-        grid.scrollTop = 0;
     }
 
     function updateSelection(entry) {
@@ -298,6 +323,7 @@ export function initMapTab({ maps, faces, onPreview, onDiff, onLocation }) {
             search.value = desired === null ? '' : formatCodepoint(desired);
         },
         dispose() {
+            compactLayout.removeEventListener('change', syncBlockPanel);
             active = false;
             resetView();
         },
