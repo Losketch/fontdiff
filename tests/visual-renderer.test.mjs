@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compareCoverage, wrapLines } from '../src/web/pages/visual/renderer.js';
+import { compareCoverage, wrapLines, fitsRasterBudget } from '../src/web/pages/visual/renderer.js';
 
 const mask = (...alphas) => new Uint8ClampedArray(alphas.flatMap(a => [0, 0, 0, a]));
 
@@ -33,4 +33,27 @@ test('long words split into graphemes without losing text', () => {
     assert.deepEqual(lines, ['a', '👩‍💻', 'b']);
     assert.equal(lines.join(''), input);
     assert.deepEqual(wrapLines([input], Infinity, () => { throw Error('unexpected measurement'); }), [input]);
+});
+
+
+test('native-size previews remain within their exact raster budget', () => {
+    assert.equal(fitsRasterBudget(1024, 2048), true);
+    assert.equal(fitsRasterBudget(2048, 2048), true);
+    assert.equal(fitsRasterBudget(4096, 1024), true);
+});
+
+test('oversized previews are routed to tiles instead of allocating an oversized backing store', () => {
+    for (const [w, h] of [[12000, 500], [500, 12000], [4096, 4096], [100000, 1], [1, 100000]]) {
+        assert.equal(fitsRasterBudget(w, h), false);
+    }
+});
+
+import { visibleTiles } from '../src/web/pages/visual/tiled-preview.js';
+
+test('visible tiles are bounded, clipped at the image edge and independent of total image area', () => {
+    const tiles = visibleTiles(100000, 500, { left: 99000, right: 100000, top: 0, bottom: 500 });
+    assert.ok(tiles.length <= 3);
+    assert.ok(tiles.every(tile => tile.width <= 1024 && tile.height <= 1024 && tile.x + tile.width <= 100000));
+    assert.equal(tiles.at(-1).x + tiles.at(-1).width, 100000);
+    assert.deepEqual(visibleTiles(100000, 500, { left: 0, right: 0, top: 0, bottom: 0 }), []);
 });

@@ -34,10 +34,10 @@ export function wrapLines(lines, available, measureWidth) {
 
 // One CSS pixel equals one raster pixel. Positive offsets move font 2
 // right/down. Expand the common bounds in both directions to avoid clipping.
-export function rasterizeText(text, size, families, { x = 0, y = 0, wrapWidth = Infinity } = {}) {
+export function layoutText(text, size, families, { x = 0, y = 0, wrapWidth = Infinity } = {}) {
     const inputLines = text.replace(/\r\n?/g, '\n').split('\n');
-    if (text.length > 1000 || inputLines.length > 30) {
-        throw Object.assign(new RangeError('Use at most 1,000 characters and 30 lines.'), { code: 'previewLimit' });
+    if (text.length > 1000) {
+        throw Object.assign(new RangeError('Use at most 1,000 characters.'), { code: 'previewLimit' });
     }
     if (!Number.isInteger(x) || !Number.isInteger(y)) throw new RangeError('Offsets must be integers.');
     const measure = document.createElement('canvas').getContext('2d');
@@ -53,7 +53,10 @@ export function rasterizeText(text, size, families, { x = 0, y = 0, wrapWidth = 
         });
         return [min, max];
     }
-    const lines = wrapLines(inputLines, Math.max(1, wrapWidth - PADDING * 2), line => {
+    // Keep at least a useful line width when large offsets consume the viewport.
+    // A narrow pane can scroll horizontally instead of forcing one glyph per line.
+    const available = Math.max(size * 2 + Math.abs(x), wrapWidth - PADDING * 2);
+    const lines = wrapLines(inputLines, available, line => {
         const [min, max] = horizontalBounds(line);
         return Math.ceil(max - min);
     });
@@ -74,20 +77,40 @@ export function rasterizeText(text, size, families, { x = 0, y = 0, wrapWidth = 
     const originY = PADDING + ascent - Math.min(0, y);
     const width = Math.ceil(right - left) + PADDING * 2;
     const height = Math.ceil(ascent + descent) + (lines.length - 1) * lineHeight + Math.abs(y) + PADDING * 2;
-    if (width > MAX_DIMENSION || height > MAX_DIMENSION || width * height > MAX_PIXELS) {
-        throw Object.assign(new RangeError('The preview is too large. Reduce the text, font size or offset.'), { code: 'previewTooLarge' });
-    }
+    return { width, height, size, families, offsets, lines, originX, originY, lineHeight, ascent, descent };
+}
+
+export function fitsRasterBudget(width, height) {
+    return width <= MAX_DIMENSION && height <= MAX_DIMENSION && width * height <= MAX_PIXELS;
+}
+
+export function rasterizeRegion(layout, { x = 0, y = 0, width = layout.width, height = layout.height } = {}) {
+    if (!fitsRasterBudget(width, height)) throw new RangeError('Raster region exceeds its allocation budget.');
+    const { families, size, offsets, originX, originY, lineHeight, lines, ascent, descent } = layout;
     const masks = families.map((family, index) => {
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.translate(-x, -y);
         setTextStyle(ctx, size, family);
         const [dx, dy] = offsets[index];
-        lines.forEach((line, i) => ctx.fillText(line, originX + dx, originY + dy + i * lineHeight));
+        const baseY = originY + dy;
+        // Only draw lines that can intersect this region. Keep full lines so
+        // shaping, kerning and contextual forms remain unchanged at tile edges.
+        const start = Math.max(0, Math.floor((y - baseY - descent) / lineHeight));
+        const end = Math.min(lines.length, Math.ceil((y + height - baseY + ascent) / lineHeight) + 1);
+        for (let i = start; i < end; i++) ctx.fillText(lines[i], originX + dx, baseY + i * lineHeight);
         return ctx.getImageData(0, 0, width, height).data;
     });
-    return { width, height, masks, stats: compareCoverage(...masks) };
+    return { width, height, masks };
+}
+
+export function rasterizeText(text, size, families, options) {
+    const layout = layoutText(text, size, families, options);
+    if (!fitsRasterBudget(layout.width, layout.height)) return { ...layout, tiled: true, stats: null };
+    const raster = rasterizeRegion(layout);
+    return { ...raster, tiled: false, stats: compareCoverage(...raster.masks) };
 }
 
 function setTextStyle(ctx, size, family) {

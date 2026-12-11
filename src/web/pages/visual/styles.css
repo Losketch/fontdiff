@@ -1,6 +1,7 @@
 #visual-status { margin: 0 0 12px; }
-#visual-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+#visual-workspace { display: flex; flex-flow: row wrap; align-items: flex-start; gap: 14px; }
 .visual-controls {
+    flex: 1 1 320px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -28,35 +29,41 @@
     cursor: pointer;
 }
 .visual-font-row + .visual-font-row { border-top: 1px solid var(--md-sys-color-outline-variant); }
-.visual-font-row[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.visual-font-row.is-visible { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
 .visual-font-row:hover { box-shadow: inset 0 0 0 1px var(--md-sys-color-outline); }
-.visual-font-row:focus-visible { outline-offset: -3px; }
-.visual-font-row[aria-disabled="true"] { cursor: default; }
+.visual-font-row:focus-within { box-shadow: inset 0 0 0 2px var(--md-sys-color-primary); }
+
 .visual-swatch { width: 12px; height: 12px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 .legend-old { color: var(--app-legend-old); }
 .legend-new { color: var(--app-legend-new); }
 .visual-font-details { display: grid; gap: 2px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .visual-font-details > span { font-size: 11px; }
 .visual-font-details strong { font-size: 13px; font-weight: 600; }
-.visual-visibility { display: grid; place-items: center; width: 17px; height: 17px; flex-shrink: 0; border: 1px solid currentColor; border-radius: 4px; }
-.visual-font-row[aria-pressed="true"] .visual-visibility::after { content: ''; width: 8px; height: 4px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg) translateY(-1px); }
+.visual-font-row md-checkbox { flex-shrink: 0; }
 .visual-position { display: grid; gap: 4px; }
 .visual-position-heading, .visual-preview-heading { justify-content: space-between; }
 .visual-position-heading h3, .visual-preview-heading h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .visual-offset-row { display: grid; grid-template-columns: minmax(0, 116px) minmax(0, 1fr) 76px auto; align-items: center; gap: 8px; font-size: 12px; }
 .visual-offset-row input { width: 100%; min-width: 0; padding: 8px 4px; font: inherit; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface); border: 1px solid var(--md-sys-color-outline); border-radius: 6px; }
-.visual-preview { min-width: 0; }
+.visual-preview { flex: 2 1 440px; min-width: 0; max-width: 100%; }
 .visual-preview-heading { margin-bottom: 8px; }
 .visual-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
-.visual-wrap input { accent-color: var(--md-sys-color-primary); }
+
 .canvas-scroll { overflow-x: auto; background: #fff; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 12px; }
-.canvas-scroll canvas { display: block; }
+.canvas-scroll canvas { display: block; max-width: none; }
+.visual-tiled-canvas { position: relative; }
+.visual-tiled-canvas canvas { position: absolute; }
 #visual-stats { margin: 8px 0 0; font-size: 12px; overflow-wrap: anywhere; }
-#visual-location { justify-content: flex-start; gap: 12px; padding: 10px 12px; background: var(--md-sys-color-surface-container-low); border-radius: 12px; }
-#visual-location > md-outlined-select { min-width: min(180px, 100%); }
-.visual-footnote { margin: 0 !important; font-size: 11px; }
-@media (max-width: 480px) {
-    .visual-controls { padding: 12px; }
+#visual-preview-notice { margin: 8px 0; font-size: 12px; overflow-wrap: anywhere; }
+#visual-location { display: grid; gap: 4px; margin-top: 12px; padding: 10px 12px; background: var(--md-sys-color-surface-container-low); border-radius: 12px; }
+#visual-location h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.visual-location-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.visual-location-row > span { flex: 1 1 80px; min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.visual-footnote { margin: 12px 0 0 !important; font-size: 11px; }
+@media (max-width: 1000px) {
     .visual-offset-row { grid-template-columns: minmax(0, 1fr) 68px auto; }
     .visual-offset-row label { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+    .visual-controls { padding: 12px; }
 }

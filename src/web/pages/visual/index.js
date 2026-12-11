@@ -1,4 +1,6 @@
+import '@material/web/checkbox/checkbox.js';
 import { rasterizeText, paintComparison } from './renderer.js';
+import { createTiledPreview } from './tiled-preview.js';
 import { singleCodepoint } from '../../app/navigation.js';
 import { getLocale, t } from '../../preferences/i18n.js';
 
@@ -9,7 +11,7 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
     const size = document.getElementById('visual-size');
     const preview = document.getElementById('visual-preview');
     const wrap = document.getElementById('visual-wrap');
-    const fontRows = [...document.querySelectorAll('#visual-workspace [data-visual-slot]')];
+    const fontChecks = [...document.querySelectorAll('#visual-workspace [data-visual-slot]')];
     const offsets = ['x', 'y'].map(axis => ({
         slider: document.getElementById(`visual-${axis}`),
         input: document.getElementById(`visual-${axis}-value`),
@@ -22,24 +24,29 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
     const status = document.getElementById('visual-status');
     const area = document.getElementById('visual-canvas-area');
     const canvas = document.getElementById('visual-canvas');
+    const tiled = createTiledPreview(area, document.getElementById('visual-tiled-canvas'));
     const stats = document.getElementById('visual-stats');
-    const font = document.getElementById('visual-font');
+    const notice = document.getElementById('visual-preview-notice');
+    let routeSlot = 'old';
     const locationControls = document.getElementById('visual-location');
-    const mapButton = document.getElementById('visual-map');
-    const diffButton = document.getElementById('visual-diff');
+    const locationButtons = [...locationControls.querySelectorAll('[data-location-action]')];
     let processingAvailable = false;
     let freeText = text.value || text.getAttribute('value') || '';
 
     function location() {
         const cp = singleCodepoint(text.value ?? '');
-        return cp === null ? { tab: 'visual' } : { tab: 'visual', slot: font.value || 'old', cp };
+        return cp === null ? { tab: 'visual' } : { tab: 'visual', slot: routeSlot, cp };
     }
 
     function refreshLocation() {
         const route = location();
         locationControls.hidden = route.cp === undefined;
-        mapButton.disabled = !processingAvailable || fonts?.[route.slot]?.status !== 'ready';
-        diffButton.disabled = !processingAvailable || !SLOTS.every(slot => fonts?.[slot]?.status === 'ready');
+        for (const button of locationButtons) {
+            const { locationSlot: slot, locationAction: action } = button.dataset;
+            button.disabled = !processingAvailable || (action === 'map'
+                ? fonts?.[slot]?.status !== 'ready'
+                : !SLOTS.every(key => fonts?.[key]?.status === 'ready'));
+        }
     }
     let active = false, fonts = null, frame = 0;
     let raster = null, rasterKey = null, paintedMode = null;
@@ -51,14 +58,19 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
         canvas.width = canvas.height = 0;
         area.hidden = true;
         stats.textContent = '';
+        notice.hidden = true;
+        notice.textContent = '';
+        canvas.hidden = false;
+        tiled.clear();
     }
 
     function updateFontRows() {
-        for (const row of fontRows) {
-            const slot = row.dataset.visualSlot;
+        for (const checkbox of fontChecks) {
+            const slot = checkbox.dataset.visualSlot;
             document.getElementById(`visual-name-${slot}`).textContent = fonts?.[slot]?.file?.name || '';
-            row.setAttribute('aria-pressed', String(visible.has(slot)));
-            row.setAttribute('aria-disabled', String(visible.size === 1 && visible.has(slot)));
+            checkbox.checked = visible.has(slot);
+            checkbox.disabled = visible.size === 1 && visible.has(slot);
+            checkbox.closest('label').classList.toggle('is-visible', checkbox.checked);
         }
     }
 
@@ -117,23 +129,34 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
                 rasterKey = key;
                 paintedMode = null;
             }
-            const { union, shared, oldOnly, newOnly, changed, coverageDelta, coverageUnion } = raster.stats;
-            stats.textContent = union
-                ? t('visual.stats', {
-                    changed: changed.toLocaleString(getLocale()), union: union.toLocaleString(getLocale()),
-                    percent: (changed / union * 100).toFixed(2), coverage: (coverageDelta / coverageUnion * 100).toFixed(2),
-                    originalOnly: oldOnly.toLocaleString(getLocale()), newOnly: newOnly.toLocaleString(getLocale()), shared: shared.toLocaleString(getLocale()),
-                })
-                : t('visual.noPixels');
-            if (paintedMode !== view) {
-                paintComparison(canvas, raster, view);
-                paintedMode = view;
-            }
+            notice.hidden = !raster.tiled;
+            notice.textContent = raster.tiled ? t('visual.previewTiled') : '';
+            if (raster.stats) {
+                const { union, shared, oldOnly, newOnly, changed, coverageDelta, coverageUnion } = raster.stats;
+                stats.textContent = union
+                    ? t('visual.stats', {
+                        changed: changed.toLocaleString(getLocale()), union: union.toLocaleString(getLocale()),
+                        percent: (changed / union * 100).toFixed(2), coverage: (coverageDelta / coverageUnion * 100).toFixed(2),
+                        originalOnly: oldOnly.toLocaleString(getLocale()), newOnly: newOnly.toLocaleString(getLocale()), shared: shared.toLocaleString(getLocale()),
+                    })
+                    : t('visual.noPixels');
+            } else stats.textContent = '';
             area.hidden = false;
+            if (raster.tiled) {
+                canvas.width = canvas.height = 0;
+                canvas.hidden = true;
+                tiled.show(raster, view);
+            } else {
+                tiled.clear();
+                canvas.hidden = false;
+                if (paintedMode !== view) paintComparison(canvas, raster, view);
+            }
+            paintedMode = view;
             status.textContent = '';
         } catch (error) {
             clearPreview();
-            status.textContent = error instanceof RangeError && error.code ? t(`visual.${error.code}`) : t('visual.unableRender');
+            notice.hidden = false;
+            notice.textContent = error instanceof RangeError && error.code ? t(`visual.${error.code}`) : t('visual.unableRender');
             if (!(error instanceof RangeError)) console.error(error);
         }
     }
@@ -145,28 +168,27 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
         onLocation(route);
     }
     text.addEventListener('input', () => { updateLocation(); schedule(); });
-    font.addEventListener('change', updateLocation);
-    mapButton.addEventListener('click', () => {
-        const { slot, cp } = location();
-        if (cp !== undefined && !mapButton.disabled) onMap(slot, cp);
-    });
-    diffButton.addEventListener('click', () => {
-        const { slot, cp } = location();
-        if (cp !== undefined && !diffButton.disabled) onDiff(slot, cp);
-    });
+    for (const button of locationButtons) {
+        button.addEventListener('click', () => {
+            const { cp } = location();
+            if (cp === undefined || button.disabled) return;
+            const { locationSlot: slot, locationAction: action } = button.dataset;
+            routeSlot = slot;
+            onLocation(location());
+            (action === 'map' ? onMap : onDiff)(slot, cp);
+        });
+    }
     size.addEventListener('input', () => {
         document.getElementById('visual-size-value').textContent = t('visual.sizePx', { size: size.value });
         schedule();
     });
-    for (const row of fontRows) {
-        row.addEventListener('click', () => {
-            const slot = row.dataset.visualSlot;
-            if (visible.has(slot)) {
-                if (visible.size === 1) return;
-                visible.delete(slot);
-            } else visible.add(slot);
+    for (const checkbox of fontChecks) {
+        checkbox.addEventListener('change', () => {
+            const slot = checkbox.dataset.visualSlot;
+            if (checkbox.checked) visible.add(slot);
+            else if (visible.size > 1) visible.delete(slot);
             if (visible.size === 1) {
-                font.value = [...visible][0];
+                routeSlot = [...visible][0];
                 updateLocation();
             }
             updateFontRows();
@@ -210,12 +232,13 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
             fonts = nextFonts;
             active = visible;
             if (active) refresh();
+            else tiled.clear();
         },
         location,
         setLocation(route) {
             text.value = route.cp === undefined ? freeText : String.fromCodePoint(route.cp);
             if (route.slot) {
-                font.value = route.slot;
+                routeSlot = route.slot;
                 if (!visible.has(route.slot)) {
                     visible.clear();
                     visible.add(route.slot);
@@ -227,6 +250,7 @@ export function initVisualTab({ faces, onMap, onDiff, onLocation }) {
         dispose() {
             active = false;
             observer.disconnect();
+            tiled.dispose();
             if (frame) cancelAnimationFrame(frame);
             clearPreview();
         },
