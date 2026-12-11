@@ -49,7 +49,7 @@ test('theme foreground and background roles meet 4.5:1 text contrast', () => {
 test('About page has complete bilingual translations', () => {
     const html = read('../src/web/pages/info/index.html');
     const keys = [...html.matchAll(/data-i18n(?:-[\w-]+)?="([^"]+)"/g)].map(([, key]) => key);
-    assert.ok(keys.length >= 20);
+    assert.deepEqual(keys, ['info.license']);
     for (const key of keys) {
         assert.ok(en[key]?.trim(), `English: ${key}`);
         assert.ok(zhCN[key]?.trim(), `Chinese: ${key}`);

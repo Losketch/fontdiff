@@ -5,6 +5,7 @@ const TerserPlugin = require('terser-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const WebpackBar = require('webpackbar');
 const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
+const { collectLicenses, renderAboutPage } = require('./scripts/license-manifest.cjs');
 
 module.exports = {
   entry: './src/web/index.js',
@@ -53,6 +54,7 @@ module.exports = {
           compilation.fileDependencies.add(file);
           pages[name] = fs.readFileSync(file, 'utf8').trimEnd();
         }
+        pages.info = renderAboutPage(pages.info, collectLicenses(compilation, __dirname));
         return { pages };
       },
       minify: {

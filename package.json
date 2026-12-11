@@ -11,6 +11,7 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
+  "homepage": "https://github.com/Losketch/fontdiff",
   "description": "",
   "devDependencies": {
     "css-loader": "^7.1.5",

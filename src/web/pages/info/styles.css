@@ -1,26 +1,28 @@
-/* A document-style About page, intentionally not a dashboard card grid. */
 .about-document {
     max-width: 860px;
     margin-inline: auto;
     color: var(--md-sys-color-on-surface);
     overflow-wrap: anywhere;
     font-size: 14px;
-    line-height: 1.7;
+    line-height: 1.6;
 }
-.about-header { padding-block: 8px 24px; }
-.about-header h2 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 38px); font-weight: 600; letter-spacing: -.025em; }
-.about-document .about-lead { max-width: 70ch; margin-bottom: 16px; font-size: 15px; line-height: 1.65; }
-.about-document a { color: var(--md-sys-color-primary); text-decoration: underline; text-underline-offset: .2em; }
-.about-document a:hover { text-decoration-thickness: 2px; }
-.about-links { display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: none; margin: 0; padding: 0; }
-.about-section { border-top: 1px solid var(--md-sys-color-outline-variant); padding-block: 22px 10px; }
-.about-section h3 { margin: 0 0 12px; font-size: 20px; line-height: 1.4; font-weight: 600; }
-.about-section h4 { margin: 18px 0 8px; font-size: 15px; line-height: 1.5; font-weight: 600; }
-.about-document .about-section p { margin: 0 0 12px; color: var(--md-sys-color-on-surface-variant); line-height: 1.7; }
-.about-features, .about-dependencies { margin: 0 0 14px; padding-inline-start: 22px; }
-.about-features li, .about-dependencies li { margin-block: 4px; }
-@media (max-width: 520px) {
-    .about-header { padding-block: 0 18px; }
-    .about-section { padding-block: 18px 8px; }
-    .about-section h3 { font-size: 18px; }
+.about-document h2 { margin: 0 0 20px; font-size: clamp(22px, 3vw, 28px); font-weight: 600; }
+.license-list { list-style: none; padding: 0; margin: 0; }
+.license-entry { padding-block: 14px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.license-heading { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.license-heading h3 { margin: 0; font-size: 16px; font-weight: 600; min-width: 0; }
+.about-document a { color: var(--md-sys-color-primary); text-underline-offset: .2em; }
+.license-version, .license-ecosystem, .license-expression { color: var(--md-sys-color-on-surface-variant); font-size: 12px; font-weight: 400; }
+.license-expression { margin-top: 3px; }
+.license-details { margin-top: 6px; }
+.license-details summary { width: fit-content; cursor: pointer; color: var(--md-sys-color-primary); font-size: 12px; }
+.license-notice h4 { margin: 12px 0 4px; font-size: 12px; font-weight: 600; }
+.license-notice pre {
+    margin: 0 0 8px;
+    padding: 12px;
+    background: var(--md-sys-color-surface-container-low);
+    border-radius: 8px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: 12px/1.6 ui-monospace, monospace;
 }
